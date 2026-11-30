@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.15 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.16 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-25 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -111,7 +111,7 @@ The sponsor confirmed this current state on 2026-11-25 (Q35).
 |---|---|
 | CyberArk | Each classification has a Vault (primary site), a DR Vault (secondary site), 4 PVWA nodes (2 per site) and 2 CPM servers (active at the primary site, standby at the secondary). A non-production Vault, PVWA and CPM exist in PROTECTED. There is no PSM, PSMP or PTA. |
 | Login | PVWA smart-card login (PKIPN) is proven only in development (*PVWA Certificate Authentication (PKIPN) Guide*). |
-| Access | Most privileged access is direct RDP, SSH, database or web access from workstations or jump hosts; passwords are known or retrievable. |
+| Access | Most privileged access is direct RDP, SSH, database or web access from jump hosts or from dedicated administration workstations; passwords are known or retrievable. Privileged users already work from dedicated administration workstations: CND from CND workstations, other teams from their own. |
 | Sessions and detection | Sessions are not isolated, recorded or tied to tickets. Splunk correlates privileged activity only partly. |
 | Break-glass | Break-glass accounts exist but are not consistently vaulted or checked out. |
 | Known defects | A GPO puts an internal sub-CA in Trusted Root; the PVWA client-certificate revocation check is disabled. Both are fixed before G3 ([Debt and concessions](#debt-and-concessions)). |
@@ -175,6 +175,7 @@ vaulted and recorded, and the owner raises a concession.
 | A15 | The 14.6 ServiceNow integration checks ticket fields only, not the target CI. | *Assumed*; tested in non-production in Phase 1. CyberArk lead, G2 |
 | A16 | The existing non-production Vault, PVWA and CPM are in PROTECTED and on 14.6. | *Assumed*. CyberArk lead, G1 |
 | A17 | Normal Changes in state *Implement* inside their window are eligible tickets, as well as the types in Q41. | *Assumed*. ITSM process owner, G2 |
+| A18 | Every privileged user works from a dedicated administration workstation (CND from CND workstations; other teams from their own), and only those workstation networks can reach PVWA and the PSM/PSMP entry points. | Confirmed by the sponsor; Network confirms the source ranges in the flow matrix (F1–F3) before G1 |
 
 
 ### Dependencies
@@ -210,7 +211,7 @@ Each production classification has the same components.
 |---|---|---|---|
 | Consumer PSM pool | 4 Windows Server 2022 nodes (+3 PROTECTED, +2 SECRET contingency) | 2 + 2 | Sessions to Windows, database and web targets |
 | Consumer PSMP pool | 4 RHEL 8 nodes | 2 + 2 | SSH sessions to Linux/Unix and network devices |
-| CND PSM and PSMP pools | 2 + 2 nodes | 1 + 1 each | CND sessions, kept apart from consumer pools (FR9) |
+| CND PSM and PSMP pools | 2 + 2 nodes | 1 + 1 each | Administration of CND-owned security and investigation tools by CND staff only, so that no one outside CND can alter investigation records (FR9) |
 | PTA | 1 (no HA, DEC-05) | Primary | Threat analytics and bypass detection |
 | Vault administration VM | 2 (DEC-07) | 1 + 1 | The only place from which the Vault and DR Vault are administered |
 | F5 load balancing | 4 virtual servers per site; 4 wide IPs | Both | Site selection and local load balancing (DEC-21) |
@@ -233,8 +234,8 @@ The zone model is *proposed*: Network maps it to the existing zones, VLANs and f
 
 | Zone | Contains | Trust | Accepts connections from |
 |---|---|---|---|
-| Z1 User | Administrator and auditor workstations | Low | — (users start connections) |
-| Z2 CND | CND workstations | Low | — |
+| Z1 User | Dedicated administration workstations of the consuming teams (privileged operating environment); auditor workstations | Low to medium | — (users start connections) |
+| Z2 CND | Dedicated CND workstations | Low to medium | — |
 | Z3 PAM access | F5 virtual servers; PVWA (existing) | Medium | Z1, Z2; ticket checks from Z4; PTA and admin VMs; monitoring |
 | Z4a Session, consumer | Consumer PSM and PSMP | High | F5 only; live monitoring (named group); monitoring, Ansible |
 | Z4b Session, CND | CND PSM and PSMP | High | F5 CND virtual servers; CND monitoring group (live monitoring); administration from Z4a; monitoring, Ansible |
@@ -316,8 +317,9 @@ path fails its non-production test, the architecture forum chooses a fallback at
 | Platforms | *Connect through PSM*, ticket required, recording on. Exclusive access and dual control for break-glass and high-risk accounts. |
 | Hardening | CyberArk hardening, SOE baseline, AppLocker. Only PSMConnect, PSMAdminConnect and administrators through PSM may log on to PSM/PSMP. |
 | Bypass prevention | At each wave's enforcement: firewall blocks, Windows GPOs, Linux `sshd` restrictions, jump host retirement; removal of standing membership of privileged AD groups (DEC-24); PTA and Splunk detect attempts. |
+| Privileged workstations | Privileged users connect only from dedicated administration workstations (A18). F1–F3 allow only those workstation networks to reach PVWA and the PSM/PSMP entry points. Ordinary user workstations cannot start privileged sessions. |
 | Standing privilege | Privileged AD groups (Domain, Enterprise and Schema Admins, built-in Administrators, Account, Server and Backup Operators, and equivalent groups for each platform) hold no permanent personal members. Domain-level administration uses vaulted accounts through PSM, or time-bound group membership (Q56). Membership is attested monthly, and any change alerts DSOC (DEC-24, KD41). |
-| Segregation of duties | Administrators work only through PSM to the Vault administration VMs, cannot delete recordings or audit, and Security reviews a sample monthly (R26). |
+| Segregation of duties | Administrators work only through PSM to the Vault administration VMs, cannot delete recordings or audit, and Security reviews a sample monthly (R26).. CyberArk administrators are not members of CND Safes; any change to CND Safe membership needs CND dual-control approval and alerts CND and DSOC (insider-threat control for investigation records). |
 | Session policy | 12-hour maximum; 60-minute idle disconnect; clipboard off except approved platforms; no drive, printer or USB redirection; file transfer only by each platform's logged method; NLA and TLS to targets; up to 4 sessions per user; video for PSM, keystrokes for SSH. Security approves at G1 (DEC-14). |
 
 ![Figure 8 — Break-glass check-out and check-in](images/fig08-break-glass.svg)
@@ -461,6 +463,7 @@ bespoke approaches.
 | Emergency access that avoids normal dependencies, with split custody, monitoring and testing | Microsoft emergency access account guidance; ISM break-glass controls | Break-glass tiering (DEC-22, DEC-23) |
 | DNS-based global load balancing with pass-through | CyberArk load-balancing guidance [CA] | DEC-21 |
 | Default-deny segmentation into security zones | ISM network design and segmentation guidelines | Network zones, Appendix 2 |
+| Separate privileged operating environment | Essential Eight, "Restrict administrative privileges"; ISM privileged access controls | Existing dedicated administration workstations (A18), restricted at F1–F3 |
 | Just-in-time administration; no standing privilege | Essential Eight, "Restrict administrative privileges" (Maturity Level 3); zero standing privilege | DEC-24, KD41 |
 | Numeric recovery targets from a business impact analysis, tested regularly | NIST SP 800-34; ISO 22301 | Resilience and recovery |
 | Changes proven in non-production before production | ITIL change enablement and release management | Non-production environment |
@@ -517,6 +520,7 @@ and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-22 | Break-glass tiering: Tier 0 offline only (sealed, split knowledge, safe at each site); Tier 1 in CyberArk with offline escrow; Tier 2 in CyberArk only; rotate on use, then reseal. | Proposed; Security, G1 |
 | DEC-23 | Two or three CyberArk internal (non-LDAP) emergency users per classification, under dual control and alerted. | Proposed; Security, G1 |
 | DEC-24 | No standing privilege: personal accounts are removed from privileged AD groups; domain-level administration uses vaulted accounts through PSM or time-bound membership. | Agreed by the sponsor; Security endorses at G1 |
+| DEC-25 | The CND pools are an evidence-integrity boundary for CND-owned tools, not a Tier 0 boundary. Tier 0 administration does not use them. | Agreed by the sponsor (2026-11-30) |
 
 ---
 
@@ -534,7 +538,7 @@ and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | FR6 | Break-glass accounts shall use exclusive check-out, dual control, a ticket and rotation on check-in. | Break-glass |
 | FR7 | CPM shall verify, change and reconcile onboarded credentials on each platform's schedule. | CPM |
 | FR8 | PTA shall analyse Vault, session and AD activity and alert Splunk, DSOC and PVWA. | Logging |
-| FR9 | CND shall use dedicated pools, Safes, roles and a dedicated zone. | Security |
+| FR9 | Only CND staff shall administer CND-owned security and investigation tools, through dedicated CND pools, Safes, roles and zone. No one outside CND, including CyberArk administrators, shall gain access to CND Safes without dual control by CND and an alert to CND and DSOC. | Security |
 | FR10 | The session policy shall apply to every session. | Security |
 | NFR1 | No single point of failure in any pool; losing one site leaves at least half of each pool. | HA |
 | NFR2 | Peak served with one node out of service, at no more than 42 sessions per PSM (design limit; CyberArk ceiling 60). | Performance |
@@ -751,7 +755,7 @@ workaround), *medium* (workaround), *low* (cosmetic).
 | Who | What changes | Impact |
 |---|---|---|
 | Administrators | PVWA login, a ticket for every session, no known passwords, sessions recorded | High |
-| CND analysts | Own pools, same rules | Medium |
+| CND analysts | Own pools and Safes for CND tools; same ticket and recording rules; CND approves any change to CND Safe membership | Medium |
 | Auditors | Recording retrieval and session audit | Positive |
 | DSOC and Service Desk | New use cases, PTA alerts, L1 questions | Medium–High |
 | Network, Identity, DCE | Firewall volume, GPOs, VMs and storage | High |
@@ -1007,9 +1011,9 @@ from either site to either site.
 
 | # | From zone | To zone | Ports | Initiated by | Purpose | When |
 |---|---|---|---|---|---|---|
-| F1 | Z1, Z2 | Z3 (PVWA) | TCP 443 | User | PVWA portal, PVWA *Connect* | Phase 1 |
-| F2 | Z1 | Z3 (F5 consumer virtual servers) | TCP 3389, 22 | User | Sessions to the consumer pools | Phase 1 |
-| F3 | Z2 | Z3 (F5 CND virtual servers) | TCP 3389, 22 | User | Sessions to the CND pools | Phase 1 |
+| F1 | Z1, Z2 (dedicated administration workstation networks only) | Z3 (PVWA) | TCP 443 | User | PVWA portal, PVWA *Connect* | Phase 1 |
+| F2 | Z1 (dedicated administration workstation networks only) | Z3 (F5 consumer virtual servers) | TCP 3389, 22 | User | Sessions to the consumer pools | Phase 1 |
+| F3 | Z2 (dedicated CND workstations only) | Z3 (F5 CND virtual servers) | TCP 3389, 22 | User | Sessions to the CND pools | Phase 1 |
 | F4 | Z1, Z2 | Z8 (enterprise DNS resolvers), which forward the delegated wide-IP subdomain to the F5 DNS listeners | UDP/TCP 53 | Workstation, then resolver | Resolve wide IPs | Phase 1 |
 | F5 | Z3 (F5) | Z4a, Z4b, same site | TCP 3389, 22 | F5 (pass-through, SNAT) | Load-balanced sessions to local nodes | Phase 1 |
 | F6 | Z4a, Z4b (PSMP) | Z3 (PVWA), both sites | TCP 443 | PSMP | Ticket validation for SSH sessions [CA] | Phase 1 |
@@ -1353,6 +1357,7 @@ v0.11, and a final review of v0.12, found the following; each is addressed in th
 | 0.13 | 2026-11-30 | Break-glass tiering model: new design section and Figure 9, DEC-22, DEC-23, KD40, WP34, R30, R31, Q53–Q55; ISM mapping and control responsibility; effort updated |
 | 0.14 | 2026-11-30 | Numeric RTO and RPO targets for every component; backup, restore and DR test cadence; replication lag monitoring; industry practices table |
 | 0.15 | 2026-11-30 | No standing privilege: DEC-24, KD41, WP35, R32, Q56; use cases and G6 criteria; effort updated |
+| 0.16 | 2026-11-30 | Dedicated administration workstations recorded (A18) and enforced at F1–F3; CND pools defined as an evidence-integrity boundary (FR9, DEC-25) with CND dual control over CND Safes |
 
 ### Glossary
 
