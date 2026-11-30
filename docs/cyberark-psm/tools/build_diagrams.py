@@ -464,6 +464,47 @@ def fig_breakglass():
     s.save('fig08-break-glass.svg')
 
 
+def fig_bg_tiers():
+    s = SVG(1200, 560, 'Break-glass tiers and outage paths')
+    cols = [('Tier 0  Recover the platforms', 'core', '#9B2C2C',
+             'Offline only: sealed, split-knowledge', 'envelopes in a safe at each site',
+             'DSRM, emergency domain admin,\nVault Master and recovery key,\nhypervisor and iLO, PAM network, F5'),
+            ('Tier 1  Keep critical services alive', 'mgmt', '#6B4FA0',
+             'In CyberArk, plus offline escrow', 'refreshed after every rotation',
+             'Local admin of critical servers,\ncore network, hypervisors,\ncrown-jewel databases (BIA list)'),
+            ('Tier 2  Everything else', 'session', '#1F5FA8',
+             'In CyberArk only', 'normal PSM, PSMP and check-out',
+             'All other privileged and\nbreak-glass accounts')]
+    x0, cw, gap = 230, 300, 20
+    for i, (t, kind, col, a, b, ex) in enumerate(cols):
+        x = x0 + i * (cw + gap)
+        s.zone(x, 20, cw, 210, t, kind)
+        s.box(x + 15, 55, cw - 30, 52, a, b, icon='shield' if i == 0 else 'db', accent=col)
+        s.text(x + 15, 128, 'Contains', 10.5, 'bold', MUTED)
+        s.text(x + 15, 175, ex, 11, 'normal', INK)
+    s.text(20, 120, 'Rotation: on use,', 11, 'bold')
+    s.text(20, 138, 'then reseal (Tier 0, 1)', 11, 'normal', MUTED)
+    s.text(20, 168, 'Dual control, logbook,', 11, 'normal', MUTED)
+    s.text(20, 186, 'DSOC alert on every use', 11, 'normal', MUTED)
+    rows = [('Normal operation', ['Sealed; not used', 'PVWA check-out (Figure 8)', 'PSM and PSMP sessions']),
+            ('Active Directory down', ['Open: DSRM, console,\nemergency domain admin', 'Retrieve via CyberArk\ninternal emergency users', 'Wait for AD']),
+            ('CyberArk down', ['Open: Vault Master, key,\nconsoles; recover Vault', 'Release from\noffline escrow', 'Wait for CyberArk\n(DR Vault first)']),
+            ('AD and CyberArk down', ['Open: recover AD,\nthen CyberArk', 'Release from\noffline escrow', 'Wait'])]
+    y0 = 255
+    s.text(20, y0 + 12, 'Scenario', 11.5, 'bold')
+    for j, (label, cells) in enumerate(rows):
+        y = y0 + 30 + j * 66
+        s.add(f'<rect x="20" y="{y}" width="{x0 + 3 * cw + 2 * gap - 20}" height="58" rx="4" fill="{"#F7F9FB" if j % 2 == 0 else "#FFFFFF"}" stroke="#DDE3EA"/>')
+        s.text(32, y + 29, label, 12, '600')
+        for i, c in enumerate(cells):
+            x = x0 + i * (cw + gap)
+            col = cols[i][2]
+            wait = c.startswith('Wait') or c.startswith('Sealed')
+            s.add(f'<rect x="{x + 15}" y="{y + 8}" width="{cw - 30}" height="42" rx="21" fill="{"#FFFFFF" if wait else col}" stroke="{col}" stroke-width="1.2"/>')
+            s.text(x + cw / 2, y + 29, c, 11, '600', col if wait else '#FFFFFF', 'middle')
+    s.save('fig09-break-glass-tiers.svg')
+
+
 def fig_nonprod():
     s = SVG(1180, 470, 'Non-production placement')
     s.zone(20, 50, 200, 140, 'Z1  User zone', 'user')
@@ -494,7 +535,7 @@ def fig_nonprod():
     s.text(20, 248, 'production PAM zones', 11, 'bold', RED)
     s.text(20, 266, '(Z3–Z6, Z9).', 11, 'bold', RED)
     s.legend(920, 370, [('new', 'New component'), ('existing', 'Existing component'), ('flow', 'Flow (NPn = flow table)')])
-    s.save('fig09-non-production.svg')
+    s.save('fig10-non-production.svg')
 
 
 def fig_schedule():
@@ -544,11 +585,11 @@ def fig_schedule():
     s.add(f'<rect x="{X(p("2027-01-04")):.1f}" y="{y}" width="{X(p("2028-04-07")) - X(p("2027-01-04")):.1f}" height="22" rx="3" fill="#C9D1DB"/>')
     s.text(X(p('2027-01-04')) + 8, y + 11, 'about 15 months to operational acceptance (G7, April 2028)', 10.5, 'normal', INK)
     s.text(20, 530, 'Dates are illustrative; the steering group fixes the start date at G0. Each G4 follows the end of SIT by the 4-week accreditation lead time.', 10.5, 'normal', MUTED)
-    s.save('fig10-delivery-schedule.svg')
+    s.save('fig11-delivery-schedule.svg')
 
 
 if __name__ == '__main__':
     for f in (fig_overview, fig_classification, fig_zones, fig_sites, fig_rdp, fig_ssh,
-              fig_ticket, fig_breakglass, fig_nonprod, fig_schedule):
+              fig_ticket, fig_breakglass, fig_bg_tiers, fig_nonprod, fig_schedule):
         f()
     print('written to', os.path.normpath(OUT))

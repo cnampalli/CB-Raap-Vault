@@ -1,4 +1,4 @@
-# Review request — Impact Assessment v0.12, CyberArk PSM
+# Review request — Impact Assessment v0.13, CyberArk PSM
 
 **To:** the reviewers listed below · **From:** CyberArk lead · **Respond by:** <date, 10 working days from issue>
 
@@ -15,7 +15,7 @@ to read; the appendices are for reference.
 | Change authority, CAB chair | Executive summary, Delivery plan | Gates G0, G3, G5 and G6, and the wave and enforcement criteria |
 | Architecture forum chair | Scope, Solution design, Appendix 1 | The design is ready to become the HLD at G1; the proposed decisions DEC-18 and DEC-21 |
 | Network architect | Network zones; Sites, HA and load balancing; Appendix 2 | The zone model (Q51), the F5 design (DEC-21, Q52) and the flow matrix |
-| Security lead | Ticketing, Security controls, Recording, Risks | The emergency path and session policy (DEC-14) and the concessions |
+| Security lead | Ticketing, Security controls, Break-glass tiering, Recording, Risks | The emergency path and session policy (DEC-14), break-glass tiering and internal emergency users (DEC-22, DEC-23), the ISM mapping, and the concessions |
 | Accreditation authority, per classification | Solution design, Risks, Appendix 2 | What G4 evidence you need, and your lead time (Q45) |
 | Service Operations manager, test lead | Delivery plan, Impact, Resilience and recovery | The acceptance, hypercare and test criteria, and the BAU effort |
 | Each workstream lead | Workstream commitments (your row), Appendices 3 and 4 | Your commitments and effort, by signing your row before G1 |

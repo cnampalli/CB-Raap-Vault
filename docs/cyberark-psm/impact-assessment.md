@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.12 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.13 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-25 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -88,11 +88,11 @@ at G1.
 | Users | 540 privileged users (250 PROTECTED, 200 SECRET, 90 OFFICIAL) and 15 CND analysts |
 | New servers | 45 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 592 vCPU, 1,296 GB RAM, about 10.6 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault) ([Appendix 1](#appendix-1--resource-summary)) |
 | Network | Ten security zones (Z4 split into consumer and CND), 2 sites per classification, 26 F5 virtual servers, 12 F5 DNS wide IPs, 28 flow groups ([Appendix 2](#appendix-2--network-flows)) |
-| Effort | About **820–1,345 person-days** (accelerated) or 860–1,400 (standard), plus account onboarding; CyberArk team 269–460 of these ([Workstream commitments](#workstream-commitments)) |
-| Duration | Pilot about 4 months; all waves enforced about 9 months; acceptance about 10 months ([Figure 10](#delivery-plan)) |
+| Effort | About **835–1,365 person-days** (accelerated) or 875–1,420 (standard), plus account onboarding; CyberArk team 277–472 of these ([Workstream commitments](#workstream-commitments)) |
+| Duration | Pilot about 4 months; all waves enforced about 9 months; acceptance about 10 months ([Figure 11](#delivery-plan)) |
 | Funding requested at G0 | Phase 0–1 envelope and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
 | Ongoing run cost | About 2.7–4.8 FTE across teams ([Service operations](#service-operations)) |
-| Top risks | Firewall volume (R2), capacity at peak (R3), ServiceNow as a hard dependency (R5, R22), rotation breaking hard-coded passwords (R19, R27), accreditation timing (R15) |
+| Top risks | Firewall volume (R2), capacity at peak (R3), ServiceNow as a hard dependency (R5, R22), rotation breaking hard-coded passwords (R19, R27), accreditation timing (R15), an AD or CyberArk outage blocking privileged access (R30, R13) |
 
 ![Figure 1 — Solution overview](images/fig01-solution-overview.svg)
 
@@ -321,10 +321,76 @@ path fails its non-production test, the architecture forum chooses a fallback at
 
 *Figure 8 — Break-glass check-out and check-in.*
 
-**When something fails:**
+### Break-glass tiering and platform outages
+
+Two loops could lock the organisation out when it most needs privileged access. The first: the
+break-glass credentials needed to recover CyberArk would be stored inside CyberArk. The second: when Active
+Directory (AD) is down, LDAP users, and so every PKIPN smart-card user, cannot log in to CyberArk, while
+the credentials needed to fix AD would be inside CyberArk. The tiering model breaks both loops. Each
+break-glass credential goes into one of three tiers, and each tier has a home and a recovery path that
+do not depend on the system that has failed (DEC-22, KD40).
+
+![Figure 9 — Break-glass tiers and outage paths](images/fig09-break-glass-tiers.svg)
+
+*Figure 9 — Break-glass tiers and what each tier does in each outage.*
+
+| Tier | Rule for membership | Where it is held | Rotation |
+|---|---|---|---|
+| **Tier 0** | Any credential needed to recover identity, the PAM platform or the infrastructure under them: domain controller DSRM passwords; the emergency domain administrator; the Vault Master user and recovery key; hypervisor and out-of-band consoles for the domain controllers and Vault; network, firewall and F5 consoles for the PAM zones; backup system administrator; HSM cards, if any (Q53). Fixed by this rule, not by business judgement. | **Offline only.** Sealed, tamper-evident envelopes with split knowledge (two halves, two custodians), in a physical safe at each site, in each classification (Q55). | On use, then resealed. At least yearly, with a reseal. |
+| **Tier 1** | Privileged credentials for systems whose maximum tolerable downtime, from the business impact analysis, is shorter than CyberArk's recovery time, and which may need administration in that window. Approved by the service owners and Security, reviewed yearly (Q54). Expected to be tens of accounts, not hundreds. | **In CyberArk**, with **offline escrow**: sealed envelopes, or an encrypted export refreshed by every rotation. | On use (CPM rotates at check-in), then escrow refreshed. |
+| **Tier 2** | All other privileged and break-glass accounts. | **In CyberArk only.** | CPM on each platform's schedule. |
+
+**CyberArk internal emergency users (DEC-23).** Two or three users per classification are defined inside
+the Vault, not in LDAP. They have strong authentication, are held under dual control, and alert DSOC on
+every logon. They can still log in to PVWA or the PrivateArk Client when AD is down, and retrieve Tier 1
+and Tier 2 credentials with *Retrieve*, because PSM and PSMP depend on AD.
+
+**What each outage does, and the path that applies:**
+
+| Outage | Effect | Path |
+|---|---|---|
+| ServiceNow | No ticket validation | Emergency path ([Ticketing](#ticketing)) |
+| PSM or PSMP pools | No sessions | Break-glass check-out with *Retrieve* (Figure 8), under the outage runbook (R23) |
+| Active Directory (including AD-integrated DNS) | LDAP and PKIPN users cannot log in; PSM logon (domain PSMConnect) and PSMP (AD Bridge) fail; CPM cannot rotate domain accounts. The Vault keeps running, and no password changes. | Tier 0 envelopes recover AD (DSRM, consoles, emergency domain admin). Internal emergency users retrieve Tier 1 credentials. Runbooks use IP addresses. (R30) |
+| Primary Vault | — | Failover to the DR Vault (existing procedure) |
+| Vault and DR Vault | No credential can be retrieved | Tier 0 envelopes rebuild the Vault; Tier 1 escrow keeps critical services running (R13) |
+
+A CyberArk outage changes no password, so running services and sessions continue. The risk is only to
+new retrievals, which Tier 1 covers.
+
+**Custody and assurance.**
+- Named custodians: at least two per site in each classification, cleared to that classification.
+- Nobody opens an envelope alone. Every opening is logged and needs an incident ticket (raised
+  retrospectively if ServiceNow is down).
+- Logons by Tier 0 and Tier 1 accounts raise a DSOC alert. The SIEM works when CyberArk is down.
+- After any use, the custodian rotates the credential, reseals it and updates the register.
+- The six-monthly test (KD27) exercises "AD down" and "CyberArk down" in non-production:
+  - open Tier 0 envelopes and recover the non-production Vault;
+  - log in as an internal emergency user with AD unreachable;
+  - release a Tier 1 credential from escrow.
+- One register per classification lists each account's tier, purpose, location, custodians, last
+  rotation and last test.
+
+**Control responsibility and ISM mapping.** The control numbers below are to be validated against the
+current ISM release by the Security lead before G1. The full statement of applicability forms part of
+KD20.
+
+| Control | ISM (to be validated) | Responsibility |
+|---|---|---|
+| Emergency access method documented and tested | ISM-1610 | This system (KD40, KD27) |
+| Break-glass only when normal authentication cannot be used, for authorised activities | ISM-1611, ISM-1612 | This system |
+| Use logged and alerted | ISM-1613; privileged event logging (ISM-1509, ISM-1650) | Shared: the SIEM platform collects, this system defines the use cases |
+| Credentials changed by the custodian after use, and tested | ISM-1614, ISM-1615 | This system |
+| Minimal, validated privileged access | ISM-1507, ISM-1508, ISM-1647, ISM-1648 | This system |
+| Safes, media handling, custodian clearances | Physical, media and personnel security | Inherited: site physical security and the personnel security process |
+| AD recovery (DSRM, emergency domain admin) | Break-glass; business continuity | Shared with the identity platform's system security plan |
+| Recovery not dependent on the failed system | Business continuity and backup | This system and the platforms it depends on |
+
+**When something fails** (summary):
 - **ServiceNow down:** the emergency path.
-- **PSM or PSMP down:** break-glass check-out, under the outage runbook (R23).
-- **Vault or PVWA down:** the offline emergency procedure, tested every six months (KD27).
+- **PSM or PSMP down:** break-glass check-out.
+- **AD down:** internal emergency users, plus Tier 0 envelopes for AD recovery.
+- **Vault and DR Vault down:** Tier 0 envelopes to rebuild, Tier 1 escrow to keep services running.
 
 ### Recording, logging and detection
 
@@ -366,9 +432,9 @@ upgrades, patches, connector changes and PTA tuning (DEC-17). It holds test data
 the production PAM zones, and runs the same versions and automation as production, upgraded at least 2
 weeks earlier.
 
-![Figure 9 — Non-production placement](images/fig09-non-production.svg)
+![Figure 10 — Non-production placement](images/fig10-non-production.svg)
 
-*Figure 9 — Non-production placement (PROTECTED). The flows NP1–NP15 are in
+*Figure 10 — Non-production placement (PROTECTED). The flows NP1–NP15 are in
 [Appendix 2](#appendix-2--network-flows).*
 
 ### Versions and lifecycle
@@ -407,6 +473,8 @@ and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-19 | RHEL 8 for PSMP and PTA under a concession; RHEL 9 before May 2029. | Agreed; G1 |
 | DEC-20 | PKIPN brought into production as part of this change (WP33). | Agreed; G1 |
 | DEC-21 | F5 LTM per site with SNAT, client-address logging and source-address persistence; F5 DNS wide IPs, active-active, without DNS persistence. | Proposed; architecture forum, G1 |
+| DEC-22 | Break-glass tiering: Tier 0 offline only (sealed, split knowledge, safe at each site); Tier 1 in CyberArk with offline escrow; Tier 2 in CyberArk only; rotate on use, then reseal. | Proposed; Security, G1 |
+| DEC-23 | Two or three CyberArk internal (non-LDAP) emergency users per classification, under dual control and alerted. | Proposed; Security, G1 |
 
 ---
 
@@ -446,7 +514,7 @@ Each deliverable has one owner and is approved at a gate. The work packages that
 | KD17 | Low-level design for each classification and non-production | CyberArk architect | Architecture forum | G2 | Endorsed; G1 conditions closed |
 | KD18 | Architecture forum endorsement records | Project manager | Forum chair | G1, G2 | Filed; conditions owned |
 | KD19 | Firewall and flow matrix (Attachment A) | Network manager | Network design authority, Security | G1 (component), G5 (targets), G6 (blocks) | Approved; every rule flow-tested |
-| KD20 | Security risk assessment and system security plan | Security | Accreditation authority | G4 | Accepted for assessment |
+| KD20 | Security risk assessment and system security plan | Security | Accreditation authority | G4 | Accepted for assessment; includes the control responsibility matrix (inherited, shared, this system) |
 | KD21 | Privacy impact assessment and workforce notice | Security | Privacy officer | Pilot G5 | Approved; notice issued |
 | KD22 | Test strategy and plans (Attachment G) | Test lead | Security, Service Operations | G2 | Signed; every test area planned |
 | **Build and integration** | | | | | |
@@ -469,6 +537,7 @@ Each deliverable has one owner and is approved at a gate. The work packages that
 | KD28 | Contingency PSM nodes, when triggered | CyberArk lead | CAB | When triggered | As KD1 |
 | KD29 | Ansible automation handed over | DevSecOps lead | Service Operations | G7 | Support team rebuilds a node of each role |
 | KD39 | PKIPN in production on every PVWA node | CyberArk lead | Security | First G5 in each classification | Smart-card login works for every issuing CA; revoked certificate refused |
+| KD40 | Break-glass tiering: Tier 0 and Tier 1 register, offline escrow and custody procedure, internal emergency users, outage runbooks for "AD down" and "CyberArk down" (Figure 9) | CyberArk lead | Security | Pilot G5 | Register approved; envelopes sealed at both sites; both outage scenarios tested in non-production |
 | **Assurance** | | | | | |
 | KD12 | Test evidence | Test lead | Security | G4; each G6 (UAT) | Every test case has a result |
 | KD30 | Penetration test report | Security | Accreditation authority | G4 | Critical and high findings closed or accepted |
@@ -512,12 +581,12 @@ person-days for all three classifications and non-production, summed from the wo
 
 | Team | Commits to | Needs (from, by) | Effort (d) | Phases | Lead signature |
 |---|---|---|---|---|---|
-| CyberArk team | Design; build and configuration; non-production; PKIPN; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 281–486 standard; 269–460 accelerated; plus onboarding | All | |
+| CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 289–498 standard; 277–472 accelerated; plus onboarding | All | |
 | Data Centre Engineering | Up to 56 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | 0–1 | |
 | Network | IPs, DNS, F5 (26 virtual servers, 12 wide IPs), component and target flows, bypass blocks, jump host retirement, CRL proxy access | Flow requirements (CyberArk, G1; each wave −4 weeks) | 68–115 | 1–2, 4, 5 | |
 | Windows Platform | Windows Server 2022 SOE with the RDSH role; patching with drain | PSM OS requirements (Phase 0) | 14–28 | 0–1 | |
 | Linux Platform | RHEL 8 SOE confirmation; `sshd` restrictions on targets; RHEL 9 uplift plan | OS requirements; target lists | 9–18 | 0–1, 5 | |
-| Identity | OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review, target GPOs, sub-CA fix, UPN mapping | AD change list (G1) | 25–40 | 1, 4, 5 | |
+| Identity | OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review, target GPOs, sub-CA fix, UPN mapping, Tier 0 AD recovery credentials | AD change list (G1) | 27–44 | 1, 4, 5 | |
 | PKI | Server certificates; CA certificates and CRL details for PKIPN | Certificate list (G1) | 9–16 | 1 | |
 | Procurement | Licences and capacity (Appendix 1, Table R6) | Quantities (G1) | 6–12 | 0–1 | |
 | ServiceNow team | Integration, validation logic, test tickets, emergency support, CMDB, assignment groups | Attachment D (draft G1, final G2) | 25–40 | 1–3 | |
@@ -525,14 +594,14 @@ person-days for all three classifications and non-production, summed from the wo
 | DSOC | Use cases, runbooks, PTA triage | Attachment E (G2) | 14–28 | 2–5 | |
 | Monitoring and Control | Health, capacity and certificate alerts; F5 drain | Monitoring specification (G1) | 11–21 | 1–3 | |
 | DevSecOps | Ansible (offline in SECRET), scanning, EDR and AppLocker, handover | Playbooks (Phase 1) | 34–53 | 1–3, 6 | |
-| Security | Risk assessments, privacy assessment, policies, penetration tests, accreditation | HLD, LLD, test evidence | 30–55 | 0–4 | |
+| Security | Risk assessments, privacy assessment, policies, penetration tests, accreditation, break-glass custody and Tier 1 approval | HLD, LLD, test evidence | 33–60 | 0–4 | |
 | Test team | Strategy, plans, test data, execution, completion reports | LLD (G2); non-production | 50–80 | 1–5 | |
 | Service Operations | Support model (L2 Security Operations, 24x7), KB, training, hypercare, acceptance | Runbooks, guides (before G5) | 14–21 | 2–6 | |
 | Records management | Retention, disposal, legal hold; archive (with Security) | Recording design (G2) | 3–5 | 1–2 | |
 | Backup | Configuration backup of the new servers | Backup scope (G2) | 3–6 | 1–3 | |
 | Consuming teams (6–10) and CND | Inventories, account owners, dependency checks, UAT, change windows | Templates (Phase 0); wave plan (G1) | 5–9 per team (30–90); CND 5–9 | 0, 4, 5 | |
 | Project management | Gates, registers, CAB submissions, reporting, closure | All teams | About 139 accelerated; 165 standard | All | |
-| **Total** | | | **About 820–1,345 accelerated; 860–1,400 standard**, plus onboarding (about 115 or 215 at the example volume) | | |
+| **Total** | | | **About 835–1,365 accelerated; 875–1,420 standard**, plus onboarding (about 115 or 215 at the example volume) | | |
 
 ---
 
@@ -560,9 +629,9 @@ The accelerated plan keeps every gate but runs other teams' lead times in parall
 classifications are built together, accreditation evidence is prepared during the build, and a pilot
 team goes live first.
 
-![Figure 10 — Delivery schedule](images/fig10-delivery-schedule.svg)
+![Figure 11 — Delivery schedule](images/fig11-delivery-schedule.svg)
 
-*Figure 10 — Delivery schedule (accelerated plan, illustrative start date). Each G4 follows the end of SIT
+*Figure 11 — Delivery schedule (accelerated plan, illustrative start date). Each G4 follows the end of SIT
 by the 4-week accreditation lead time (Q45).*
 
 | Phase | Content | Exit | Back-out |
@@ -598,7 +667,7 @@ for about 15 months to G7.
 
 | Gate | Criteria |
 |---|---|
-| G5 wave entry | G4 passed; dependency checklist signed by every account owner (WP29); target flows tested; platforms pass the test matrix; announcement 4 weeks and training 2 weeks before; Service Desk briefed; CAB approval. Pilot only: core use cases live, offline procedure tested, privacy notice issued. |
+| G5 wave entry | G4 passed; dependency checklist signed by every account owner (WP29); target flows tested; platforms pass the test matrix; announcement 4 weeks and training 2 weeks before; Service Desk briefed; CAB approval. Pilot only: core use cases live, offline procedure tested, break-glass tiering in place (KD40), privacy notice issued. |
 | G6 enforcement entry | At least 98% rotated; full use case catalogue live; 4 weeks' notice given; no open critical or high incident from the wave; team lead agrees the date; CAB approval. |
 | Hypercare exit | Hypercare lasts 4 weeks after each wave's go-live and 4 weeks after its enforcement. It ends when no critical or high incident is open, the Service Desk resolves at least 70% at first line, and KB articles cover the top 10 queries. |
 | G7 acceptance | All waves out of hypercare; runbooks, as-built records, automation and upgrade procedure accepted; alerts reach support groups; support model and CMDB in place; BAU funding confirmed; every open defect and concession owned. |
@@ -615,7 +684,7 @@ Those run in approved windows before users are onboarded (R21).
 | Security | Bypass attempts; *Retrieve* denied; hardening; AppLocker breakout; RBAC; CND isolation; penetration test | Non-production; penetration and bypass tests in production |
 | HA and DR | Node loss, drain, site loss, recording continuity, F5 failover (HA-01 to HA-05); rebuild (DR-01); Vault failover (DR-02) | Non-production; site and Vault failover in production |
 | Performance | Peak with one node out; launch time; upload throughput; PVWA load | Production (PROTECTED), before the pilot |
-| Other | Logging and use cases; break-glass and offline procedure; CPM and onboarding; recordings; upgrade rehearsal; UAT per wave | Non-production; UAT in production |
+| Other | Logging and use cases; break-glass, offline procedure, and the "AD down" and "CyberArk down" scenarios; CPM and onboarding; recordings; upgrade rehearsal; UAT per wave | Non-production; UAT in production |
 
 **SIT exit:** every case run; no critical or high defect open; every medium defect owned and dated; the
 completion report issued (KD31). Defect severity: *critical* (service or control fails), *high* (no
@@ -721,7 +790,7 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R10 | Access bypasses PSM | H | H | Rotation; enforcement; PTA and Splunk detection | CyberArk lead |
 | R11 | Productivity drops or users resist | M | M | Pilot, guides, training, phased enforcement, hypercare | Project manager |
 | R12 | Applications cannot rotate credentials | M | M | Vault and record; concession | Consuming-team lead |
-| R13 | Break-glass unusable when CyberArk is down | L | H | Offline procedure tested six-monthly | CyberArk lead |
+| R13 | Break-glass unusable when CyberArk is down | L | H | Tiering (DEC-22): Tier 0 offline only, Tier 1 escrow; tested six-monthly (KD27, KD40) | CyberArk lead |
 | R14 | Version drift within a pool | M | M | Pool-level upgrades, rehearsed in non-production | CyberArk lead |
 | R15 | Accreditation delays production use | M | H | Security engaged from Phase 0; evidence drafted during build | Security |
 | R16 | Splunk ingest exceeds licence | M | M | Volume measured in non-production; Cribl filtering | SIEM lead |
@@ -738,6 +807,8 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R27 | Scripts and agents break at rotation or enforcement | H | M | Found by WP29; not rotated until moved or conceded | Consuming-team lead |
 | R28 | PKIPN not ready for a classification's first wave | M | H | Started in Phase 1; tested in non-production; concession fallback | CyberArk lead |
 | R29 | No F5 DNS, so site failover is manual | M | M | Confirmed in week 4 (Q52); manual DNS step in the runbook | Network manager |
+| R30 | An AD outage blocks LDAP and PKIPN logins, PSM and PSMP, when privileged access is needed to fix AD | M | H | Internal emergency users (DEC-23); Tier 0 AD recovery credentials offline; IP-based runbooks; tested six-monthly | CyberArk lead |
+| R31 | Offline copies go stale, or the Tier 1 list grows too large to escrow | M | M | Rotate on use and reseal; register reconciled after every use and yearly; Tier 1 driven by the business impact analysis and capped | Security lead |
 
 ---
 
@@ -779,6 +850,9 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 | Q52 | F5 DNS licensed in each classification | Network manager | Week 4 |
 | Q40 | Native emergency ticket bypass in 14.6; PSMP emergency path | CyberArk lead (non-production test) | G2 |
 | Q44 | Archive system for recordings | Records manager | G2 |
+| Q53 | Is there an HSM for Tier 0 secrets? | Security lead | G1 |
+| Q54 | Tier 1 list: systems whose maximum tolerable downtime is shorter than CyberArk's recovery time | Project manager, with service owners | G2 |
+| Q55 | Safe locations and custodians at each site; are sealed envelopes acceptable at SECRET? | Security lead | G1 |
 | Q50 | CMDB quality for CI matching (only if CI matching is added) | ServiceNow team | G2 |
 
 Answered questions are recorded in [Appendix 7](#appendix-7--decision-trail).
@@ -977,20 +1051,20 @@ What each team does, and how its work is accepted. The summary is in
 | Network | Provide IP addresses and DNS records; implement the flows in Appendix 2 at the gates in KD19, target flows before each wave, and bypass blocks and jump host retirement at each enforcement; build the F5 LTM virtual servers and F5 DNS wide IPs as designed in [Sites, high availability and load balancing](#sites-high-availability-and-load-balancing), with delegation from enterprise DNS; confirm replication bandwidth before G2. Firewall effort assumes 30–60 target networks and is re-based on the inventory at G1. | Every rule flow-tested; HA-01 to HA-05 pass; bypass tests blocked and alerted |
 | Windows Platform | Provide the Windows Server 2022 SOE in all three classifications (readiness confirmed at G1); allow the RDSH role, CyberArk hardening and AppLocker, recording each deviation for Security; patch monthly with drain. | PSM installs and hardens on the SOE in non-production |
 | Linux Platform | Confirm the RHEL 8 SOE (8.8 or later, minimal for PTA) before G1 and raise the RHEL 8 concession; plan the RHEL 9 uplift before May 2029; allow PSMP's `sshd` changes, with server administration on port 2222 from PSM and Ansible only; apply target `sshd` restrictions at each enforcement; patch monthly with drain. | PSMP and PTA install cleanly; SSH bypass attempts rejected |
-| Identity | Create the PSM OU and link the hardening GPO, filtering conflicting GPOs; create PSMConnect and PSMAdminConnect as domain accounts rotated by CPM (choice confirmed by G2); provide RD Licensing in Per User mode (Q38); confirm UPN mapping for PKIPN; create LDAP bind, CPM and PTA accounts; delegate password reset and unlock to CPM; align and hand over emergency accounts under a break-glass standard issued before G2; apply target GPOs at each enforcement; fix the sub-CA GPO before G3. | AD changes tested in non-production and each classification before G3; GPOs pass bypass tests |
+| Identity | Create the PSM OU and link the hardening GPO, filtering conflicting GPOs; create PSMConnect and PSMAdminConnect as domain accounts rotated by CPM (choice confirmed by G2); provide RD Licensing in Per User mode (Q38); confirm UPN mapping for PKIPN; create LDAP bind, CPM and PTA accounts; delegate password reset and unlock to CPM; align and hand over emergency accounts under a break-glass standard issued before G2; apply target GPOs at each enforcement; fix the sub-CA GPO before G3; place the DSRM and emergency domain admin credentials into Tier 0 custody. | AD changes tested in non-production and each classification before G3; GPOs pass bypass tests |
 | PKI | Issue server certificates (PSM RDP with node and wide-IP names, PTA, syslog TLS); provide the CA certificates and CRL/OCSP addresses for every issuing CA used for smart cards; provide the renewal procedure; support the sub-CA fix. | Chains validate; no non-root certificate in Trusted Root on new servers |
 | Procurement | Confirm quantities and licence models before G1; order long-lead items before G1 and the rest before G2; confirm Windows Server CAL coverage and CyberArk entitlement (Q14). | Every licence delivered and registered before G3 |
 | ServiceNow team | In non-production, then each instance: integration user and ACLs; eligibility flag and 5-minute job; test tickets in every state; emergency support and retrospective tickets; CMDB registration, assignment groups, incident categories; a standard change template for waves. Confirm the service tier (Q42) and the API load (one call per session launch, 540 users). CI matching and CMDB verification only if added at G2. | Every ticketing test passes in non-production and each classification |
 | SIEM and DSOC | Build Cribl routes and Splunk indexes, sourcetypes and the CyberArk add-on (SECRET copy through the CDS), TLS on every hop; build dashboards before the pilot. DSOC writes a runbook for each use case with severity, triage target and 24x7 or business-hours handling (approved at G4). | Each use case fires and is triaged |
 | Monitoring and Control | Monitor PSM, RDS, PSMP (`psmpsrv`, `sshd`, AD Bridge), PTA, Vault administration VMs and non-production; sessions per node (alert at 42), CPU, RAM, disks; F5 drain; certificate expiry 60 days ahead. | Each alert reaches its support group |
 | DevSecOps | Provide the Ansible environment (offline in SECRET), using CyberArk's published roles once the CyberArk team validates them against 14.6; support bulk onboarding through the REST API; provide EDR exclusions, AppLocker policy, scanning and patching that keeps hardening intact; hand over automation at G7. | Any node rebuilds from automation; scans clean or exceptions approved |
-| Security | Review the HLD and LLD; complete the risk assessment and system security plan for each classification before SIT ends; complete the privacy assessment and notice before the pilot; approve the session policy and the emergency path ([Ticketing](#ticketing)) at G1; commission a penetration test in each classification before G4; approve concessions and PTA automatic responses; review a sample of administrator sessions monthly. | Authority to operate before each classification's first wave; critical and high findings closed or accepted |
+| Security | Review the HLD and LLD; complete the risk assessment and system security plan for each classification before SIT ends; complete the privacy assessment and notice before the pilot; approve the session policy and the emergency path ([Ticketing](#ticketing)) at G1; commission a penetration test in each classification before G4; approve concessions and PTA automatic responses; review a sample of administrator sessions monthly; approve the break-glass tiering, custodians and Tier 1 list; validate the ISM mapping and produce the control responsibility matrix. | Authority to operate before each classification's first wave; critical and high findings closed or accepted |
 | Test team | Write the strategy and plans before G2; define test users, targets and tickets; run or coordinate every test area, in non-production first; provide load-generation tooling; issue a completion report for each classification. | Exit criteria met |
 | Service Operations and Records management | Define the support model (L1 Service Desk, L2 Security Operations 24x7, L3 CyberArk team); create assignment groups, categories and KB articles; deliver training; run hypercare; register servers in the CMDB; accept the service at G7. Records management approves the recording procedure, names the archive with Security (Q44) and obtains the retention period (D13). | Hypercare exit and acceptance criteria met |
 | Backup | Back up the configuration of every new server, including non-production (CyberArk configuration, PTA configuration, administration tools), with 30-day retention. | A configuration restore is tested for each role |
 | Consuming teams and CND | Return the inventory (Appendix 5) within 4 weeks; name an accountable owner for every account and sign the dependency checklist before rotation; nominate UAT testers; agree change windows; raise concessions. | UAT passes; checklists signed |
 | Project management | Run the gates; keep the registers; prepare CAB submissions; report monthly to the steering group and fortnightly to leads; re-baseline effort at G1; deliver the closure report. | Closure report accepted |
-| CyberArk team | Design; build every CyberArk component; onboard accounts; support testing; write runbooks and as-built records; supply every other team's inputs on time. Peak demand of 3–4 engineers is met with Professional Services. | Its key deliverables accepted |
+| CyberArk team | Design; build every CyberArk component; run the break-glass tiering (KD40); onboard accounts; support testing; write runbooks and as-built records; supply every other team's inputs on time. Peak demand of 3–4 engineers is met with Professional Services. | Its key deliverables accepted |
 
 ## Appendix 4 — Work packages and RACI
 
@@ -1032,6 +1106,7 @@ package, each team's share is shown.
 | WP31 | Configuration backup of the new servers | Backup | CyberArk | WP05 | 1–3 | G4 | Backup 3–6 |
 | WP32 | Recording lifecycle procedure: retention, archive, disposal, legal hold (KD11) | Records management | CyberArk, Security | WP02, D13 | 1–2 | G5 | Records 3–5; CyberArk 1–2 |
 | WP33 | PVWA certificate login (PKIPN) in production: trust stores, IIS client-certificate configuration, revocation through the proxy, issuer settings and LDAP UPN mapping on the 12 production PVWA nodes and non-production, following the *PVWA Certificate Authentication (PKIPN) Guide* (KD39) | CyberArk | PKI, Network, Identity | WP10, D16 | 1–3 | G5 (first wave in each classification) | CyberArk 15–25; PKI 2–4; Network 2–4; Identity 1–2 |
+| WP34 | Break-glass tiering: Tier 0 and Tier 1 register, offline escrow and custody, internal emergency users, outage runbooks and tests (KD40) | CyberArk | Security, Identity | WP02, WP28 | 1–2 | Pilot G5 | CyberArk 8–12; Security 3–5; Identity 2–4 |
 | — | Project management, gates, registers, CAB submissions, closure (KD18, KD33, KD38) | Project manager | All | — | All | All | Accelerated about 139 (0.8 FTE × 9.5 months); standard about 165 (0.6 FTE × 15 months), at 18.3 working days a month |
 
 **Onboarding example.** Replace these numbers with the Appendix 5 totals at G1. The example volume is
@@ -1229,6 +1304,7 @@ v0.11, and a final review of v0.12, found the following; each is addressed in th
 | 0.10 | 2026-11-25 | Answers applied: no HTML5, 15 CND users, F5, two sites, RHEL 8, PKIPN in scope, eligible tickets, 4-week accreditation lead time |
 | 0.11 | 2026-11-25 | Network and security design: zones, sites, flow matrix, trust boundaries, F5 LTM and DNS, second Vault administration VM, resource summary |
 | 0.12 | 2026-11-25 | Baseline rewrite for review: main body cut to decisions and design with detail in appendices; each fact stated once; professional diagrams generated from `tools/build_diagrams.py`. Diagram style accepted by the sponsor as the standard (2026-11-25). Issued for stakeholder review with four owned items open: funding envelope, Vault RTO/RPO, Q15, Q45 |
+| 0.13 | 2026-11-30 | Break-glass tiering model: new design section and Figure 9, DEC-22, DEC-23, KD40, WP34, R30, R31, Q53–Q55; ISM mapping and control responsibility; effort updated |
 
 ### Glossary
 
