@@ -542,7 +542,7 @@ def fig_schedule():
     import datetime as dt
     s = SVG(1240, 560, 'Delivery schedule')
     x0, x1 = 300, 1210
-    start, end = dt.date(2027, 1, 1), dt.date(2028, 5, 1)
+    start, end = dt.date(2027, 1, 1), dt.date(2028, 8, 1)
     span = (end - start).days
 
     def X(d):
@@ -556,24 +556,25 @@ def fig_schedule():
         if d.month == 1:
             s.text(X(d) + 2, 28, str(d.year), 11, 'bold', INK)
         d = nx
+    s.add('<defs><pattern id="prep" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+          '<rect width="8" height="8" fill="#E3E8EE"/><line x1="0" y1="0" x2="0" y2="8" stroke="#8A97A6" stroke-width="3"/></pattern></defs>')
     rows = [
         ('0  Discovery and HLD', '2027-01-04', '2027-02-05', '#5B6B7F'),
-        ('1  Foundations, non-production, LLD', '2027-02-08', '2027-04-02', '#0F7C8C'),
-        ('2  Pilot build, SIT, accreditation (PROTECTED)', '2027-03-08', '2027-05-07', '#1F5FA8'),
-        ('3  SECRET and OFFICIAL build, SIT, accreditation', '2027-04-05', '2027-07-09', '#1F5FA8'),
-        ('4  Onboarding waves', '2027-05-10', '2027-08-27', '#2E7D4F'),
-        ('5  Enforcement per wave', '2027-06-28', '2027-10-01', '#9B2C2C'),
-        ('6  Service transition and hypercare', '2027-05-10', '2027-10-29', '#6B4FA0'),
-        ('   Deferred connectors', '2027-07-19', '2027-09-17', '#9AA6B2'),
+        ('1  Non-production build, detailed design (LLD)', '2027-02-08', '2027-04-02', '#0F7C8C'),
+        ('2  Non-production testing, test summary report, ATO', '2027-04-05', '2027-07-02', '#0F7C8C'),
+        ('   Production infrastructure only (no CyberArk software)', '2027-04-05', '2027-07-02', 'url(#prep)'),
+        ('3  Production build (all classifications) and PVT', '2027-07-05', '2027-08-13', '#1F5FA8'),
+        ('4  Onboarding waves (Wave 1 first)', '2027-08-16', '2027-12-03', '#2E7D4F'),
+        ('5  Enforcement per wave', '2027-10-04', '2028-01-07', '#9B2C2C'),
+        ('6  Service transition and hypercare', '2027-08-16', '2028-02-04', '#6B4FA0'),
     ]
     p = lambda t: dt.date.fromisoformat(t)
     for i, (label, a, b, col) in enumerate(rows):
         y = 80 + i * 38
         s.text(20, y + 11, label, 11.5, '600' if not label.startswith('   ') else 'normal', INK)
         s.add(f'<rect x="{X(p(a)):.1f}" y="{y}" width="{X(p(b)) - X(p(a)):.1f}" height="22" rx="3" fill="{col}"/>')
-    ms = [('G0', '2027-01-04'), ('G1', '2027-02-05'), ('G2, G3 PROT', '2027-03-05'), ('G3 S/O', '2027-04-02'),
-          ('G4 PROT', '2027-05-07'), ('G5 pilot', '2027-05-10'), ('G4 S/O', '2027-07-09'),
-          ('Last G6', '2027-09-03'), ('G7', '2027-10-29')]
+    ms = [('G0', '2027-01-04'), ('G1', '2027-02-05'), ('G2 LLD', '2027-04-02'), ('G3 TSR', '2027-06-04'),
+          ('G4 ATO', '2027-07-02'), ('G5 Wave 1', '2027-08-16'), ('Last G6', '2027-12-10'), ('G7', '2028-02-04')]
     y = 400
     s.text(20, y + 8, 'Gates (accelerated plan)', 11.5, '600')
     for i, (lab, d0) in enumerate(ms):
@@ -582,9 +583,9 @@ def fig_schedule():
         s.text(x, y + (22 if i % 2 == 0 else -18), lab, 10, '600', INK, 'middle')
     y = 455
     s.text(20, y + 11, 'Standard plan, for comparison', 11.5, '600', MUTED)
-    s.add(f'<rect x="{X(p("2027-01-04")):.1f}" y="{y}" width="{X(p("2028-04-07")) - X(p("2027-01-04")):.1f}" height="22" rx="3" fill="#C9D1DB"/>')
-    s.text(X(p('2027-01-04')) + 8, y + 11, 'about 15 months to operational acceptance (G7, April 2028)', 10.5, 'normal', INK)
-    s.text(20, 530, 'Dates are illustrative; the steering group fixes the start date at G0. Each G4 follows the end of SIT by the 4-week accreditation lead time.', 10.5, 'normal', MUTED)
+    s.add(f'<rect x="{X(p("2027-01-04")):.1f}" y="{y}" width="{X(p("2028-07-07")) - X(p("2027-01-04")):.1f}" height="22" rx="3" fill="#C9D1DB"/>')
+    s.text(X(p('2027-01-04')) + 8, y + 11, 'about 18 months to operational acceptance (G7, July 2028)', 10.5, 'normal', INK)
+    s.text(20, 530, 'Dates are illustrative; the steering group fixes the start date at G0. G4 follows G3 by the 4-week accreditation lead time; nothing CyberArk is installed in production before G4.', 10.5, 'normal', MUTED)
     s.save('fig11-delivery-schedule.svg')
 
 
