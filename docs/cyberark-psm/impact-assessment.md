@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.21 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.22 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-30 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -90,7 +90,7 @@ at G1.
 | Users | 540 privileged users (250 PROTECTED, 200 SECRET, 90 OFFICIAL) and 15 CND analysts |
 | New servers | 45 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 608 vCPU, 1,328 GB RAM, about 10.7 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault) ([Appendix 1](#appendix-1--resource-summary)) |
 | Network | Ten security zones (Z4 split into consumer and CND), 2 sites per classification, 26 F5 virtual servers, 12 F5 DNS wide IPs, 29 flow groups (F29 only in the F5 DNS fallback) ([Appendix 2](#appendix-2--network-flows)) |
-| Effort | About **915–1,470 person-days** (accelerated) or 940–1,510 (standard), plus account onboarding; CyberArk team 287–490 of these ([Workstream commitments](#workstream-commitments)) |
+| Effort | About **915–1,470 person-days** (accelerated) or 940–1,510 (standard), plus account onboarding and the custom integration allowance (WP37); CyberArk team 287–490 of these ([Workstream commitments](#workstream-commitments)) |
 | Duration | Wave 1 live about 7.5 months; all waves enforced about 12 months; acceptance about 13 months ([Figure 11](#delivery-plan)) |
 | Funding requested at G0 | Phase 0–1 envelope and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
 | Recovery targets | Vault: RTO 1 hour, RPO 15 minutes; session pools: under 5 minutes after a site loss ([Resilience and recovery](#resilience-and-recovery)) |
@@ -578,7 +578,7 @@ packages that produce them are in [Appendix 4](#appendix-4--work-packages-and-ra
 | KD9 | ServiceNow ticketing integration in non-production: validation logic, eligibility flag, requester match, emergency path, PSMP ticket path | ServiceNow service owner | ITSM process owner, test lead | G2 (configured); G3 (tested) | Every ticketing test passes in non-production, including ServiceNow down or slow and the emergency path allowed and denied |
 | KD10 | SIEM integration and DSOC use cases in non-production (Splunk test index) | SIEM lead | DSOC manager | G2 (configured); G3 (tested) | Every use case in the catalogue fires and is triaged |
 | KD11 | Monitoring and alerting in non-production | Monitoring and Control lead | Service Operations | G2 (configured); G3 (tested) | Each alert reaches its support group |
-| KD12 | Platforms, Safes, roles, CPM policies and connection components in non-production | CyberArk lead | Architecture forum (model); test lead | G2 (model); G3 (tested) | Test matrix passes for every platform and connector; this configuration is the baseline for production |
+| KD12 | Platforms, Safes, roles, CPM policies and connection components in non-production | CyberArk lead | Architecture forum (model); test lead | G2 (model); G3 (tested) | Built to Attachment F; its baseline test matrix (every platform × connection component × CPM action × role) passes; the tested configuration is tagged as the production baseline |
 | KD13 | Break-glass procedures in non-production: check-out procedure for a PSM/PSMP outage, internal emergency users, tier register design, outage runbooks for "AD down" and "CyberArk down" (Figure 9) | CyberArk lead | Security lead | G2 (configured); G3 (tested) | Check-out, use and check-in with rotation, and both outage scenarios, completed in non-production; timings recorded |
 | KD14 | Recording lifecycle procedure | CyberArk lead | Records management | G3 | Retrieval, purge and legal hold tested in non-production; procedure approved |
 | **Non-production testing and accreditation (G3–G4)** | | | | | |
@@ -601,7 +601,7 @@ packages that produce them are in [Appendix 4](#appendix-4--work-packages-and-ra
 | KD30 | Production verification test (PVT) report for each classification | Test lead | Security lead; copied to the accreditation authority | First G5 in each classification | Installation verification, smoke test, site failover, production Vault DR failover and backup recovery pass; configuration matches the LLD |
 | KD31 | Contingency PSM nodes, when triggered | CyberArk lead | CAB | When triggered | As KD21, after a smoke test |
 | **Go-live readiness (G5)** | | | | | |
-| KD32 | Platforms, Safes, roles and connectors for each wave, configured in production from the tested baseline (KD12) | CyberArk lead | Test lead | Each G5 | Configuration matches the baseline; a smoke session succeeds on each platform |
+| KD32 | Platforms, Safes, roles and connectors for each wave, configured in production from the tested baseline (KD12) | CyberArk lead | Test lead | Each G5 | Imported from the tagged Attachment F baseline, with no manual change; the drift check matches; a smoke session succeeds on each platform |
 | KD33 | Break-glass tiering in production: Tier 0 and Tier 1 register approved, envelopes sealed at both sites, internal emergency users created | CyberArk lead | Security lead | Wave 1 G5 | Register approved; envelopes sealed; custodians named; procedures as tested (KD13) |
 | KD34 | Workforce notice on session recording | Security lead | Privacy officer | Wave 1 G5 | Issued to all privileged users |
 | KD35 | User guides, communications, training | Service Operations | Team leads | Each G5 | At least 90% of the wave trained |
@@ -628,8 +628,9 @@ packages that produce them are in [Appendix 4](#appendix-4--work-packages-and-ra
 | C | Capacity model | CyberArk architect | G1; after Wave 1 |
 | D | ServiceNow integration specification | CyberArk lead, ServiceNow team | G2 |
 | E | SIEM use case catalogue | SIEM lead | G2 draft; G3 final (tested) |
-| F | Platform and connector catalogue | CyberArk lead | G2 |
+| F | [Platform, Safe, role, CPM and connection-component baseline](attachment-f-baseline.md) | CyberArk architect | G2 (model); G3 (tested baseline); each G5 (wave additions) |
 | G | Test strategy and plans (KD6) | Test lead | G2 |
+| H | [Application integration intake and custom connector guide](attachment-h-application-integration.md), with the [intake workbook](attachment-h-intake-workbook.xlsx) | CyberArk lead | Issued at the start of Phase 0; returned by week 4; tiers and effort confirmed at G1 |
 | — | Risk, decision, concession and defect registers | Project manager | G0 to G7, then Service Operations |
 
 The author lists the baseline documents (HLD, LLD, security documentation, network diagrams, SOE
@@ -646,7 +647,7 @@ person-days for all three classifications and non-production, summed from the wo
 
 | Team | Commits to | Needs (from, by) | Effort (d) | Phases | Lead signature |
 |---|---|---|---|---|---|
-| CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 287–490 accelerated; 299–516 standard; plus onboarding | All | |
+| CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 287–490 accelerated; 299–516 standard; plus onboarding and custom integration (WP37) | All | |
 | Data Centre Engineering | Up to 56 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | 0–1 | |
 | Network | IPs, DNS, F5 (26 virtual servers, 12 wide IPs), component and target flows, bypass blocks, jump host retirement, CRL proxy access | Flow requirements (CyberArk, G1; each wave −4 weeks) | 70–119 | 1–5 | |
 | Windows Platform | Windows Server 2022 SOE with the RDSH role; patching with drain | PSM OS requirements (Phase 0) | 14–28 | 0–1 | |
@@ -666,7 +667,7 @@ person-days for all three classifications and non-production, summed from the wo
 | Backup | Configuration backup of the new servers | Backup scope (G2) | 3–6 | 1–3 | |
 | Consuming teams (6–10) and CND | Inventories, account owners, dependency checks, UAT, change windows | Templates (Phase 0); wave plan (G1) | 5–9 per team (30–90); CND 5–9 | 0, 4, 5 | |
 | Project management | Gates, registers, CAB submissions, reporting, closure | All teams | About 190 accelerated; 198 standard | All | |
-| **Total** | | | **About 915–1,470 accelerated; 940–1,510 standard**, plus onboarding (about 115 or 215 at the example volume) | | |
+| **Total** | | | **About 915–1,470 accelerated; 940–1,510 standard**, plus onboarding (about 115 or 215 at the example volume) and the custom integration allowance (about 25–100, WP37) | | |
 
 ---
 
@@ -916,6 +917,8 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R32 | Personal admin accounts with standing privilege bypass PSM | H | H | DEC-24 and KD38: remove standing membership, time-bound access, monthly attestation, DSOC alerts on group changes and privileged personal logons | Identity lead |
 | R33 | Compromise of one consumer PSM/PSMP node exposes Tier 0 sessions, because the pool serves all tiers | L | H | DEC-26 Tier 0 governance of the pools; isolated sessions; no standing privilege (DEC-24); PTA and DSOC detection; reviewed at G1 with a dedicated Tier 0 pool as the fallback option | Security lead |
 | R34 | The production build differs from the tested, accredited design | M | H | Same Ansible code and versions as non-production; PVT with a configuration compliance scan against the LLD; deviations go back through design change control | CyberArk lead |
+| R35 | Custom connectors or CPM plugins become unsupportable, or break at an upgrade | M | M | Marketplace and configuration first; engineering standards and security review (Attachment H); regression of every custom item at each upgrade; a named owner for each | CyberArk lead |
+| R36 | An application client is not licensed for multi-user Remote Desktop Session Host servers, so it cannot run on PSM | M | H | Intake question in Attachment H; Procurement confirms client licensing before G2; concession path if not resolvable | Procurement |
 
 ---
 
@@ -958,6 +961,7 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 | Q53 | Is there an HSM for Tier 0 secrets? | Security lead | G1 |
 | Q55 | Safe locations and custodians at each site; are sealed envelopes acceptable at SECRET? | Security lead | G1 |
 | Q57 | Non-production DR Vault for the failover test (A19); isolated recovery host for production backup restores | CyberArk lead | G1 |
+| Q58 | Access to the CyberArk Marketplace from the classified networks, and CyberArk's support position on custom connectors and plugins | CyberArk lead | G1 |
 | Q56 | Time-bound access mechanism: AD time-limited group membership (needs the AD Privileged Access Management feature) or vaulted accounts only | Identity lead | G1 |
 | Q40 | Native emergency ticket bypass in 14.6; PSMP emergency path | CyberArk lead (non-production test) | G2 |
 | Q44 | Archive system for recordings | Records management lead | G2 |
@@ -1202,7 +1206,7 @@ package, each team's share is shown.
 | WP18 | SIEM: Cribl, Splunk, dashboards (KD10, KD26) | SIEM | CyberArk | WP30, WP12–WP15 | 1–3 | G3 (non-production); G5 (production) | SIEM 28–50; CyberArk 4–6 |
 | WP19 | DSOC use cases and runbooks (KD10, KD26) | DSOC | SIEM, CyberArk | WP18 | 2–5 | G5 (core), first G6 (full) | DSOC 14–28; CyberArk 2–4 |
 | WP20 | Monitoring and alerting (KD11, KD27) | Monitoring and Control | CyberArk | WP30, WP12–WP15 | 1–3 | G3 (non-production); G5 (production) | Monitoring and Control 11–21; CyberArk 2–4 |
-| WP21 | Connection components and client tools (KD12, KD32): 15–25 components × 1–2 days | CyberArk | DevSecOps | WP12, WP30 | 2–4 | G5 | CyberArk 15–50 |
+| WP21 | Standard connection components and client tools, tiers T0–T1 (KD12, KD32): 15–25 components × 1–2 days, re-based from the Attachment H returns at G1 | CyberArk | DevSecOps | WP30 | 1–4 | G3 (non-production); each G5 | CyberArk 15–50 |
 | WP22 | Platforms, Safes, RBAC, CPM and reconcile policies (KD12, KD32): 20–30 platform types × 1–1.5 days = 20–45, plus 10 for the Safe and RBAC model | CyberArk | Identity, account owners | WP02 | 1–4 | G2 (model), G5 | CyberArk 30–55 |
 | WP23 | Account onboarding waves, including break-glass and native application credentials (KD36) | CyberArk | Account owners, Identity, Network | WP21, WP22, WP24, WP29 | 4 | G5 (start); G6 (complete) | CyberArk 0.05–0.15 per account (bulk) + 0.5–1 per non-standard application; account owners 1–2 per team (6–20); CND 1–2 |
 | WP24 | Target firewall flows for each wave (KD3) | Network | CyberArk | WP01, WP07 | 4 (before each wave) | G5 | Network 22–42 |
@@ -1218,6 +1222,7 @@ package, each team's share is shown.
 | WP34 | Break-glass tiering: Tier 0 and Tier 1 register, offline escrow and custody, internal emergency users, outage runbooks and tests (KD13, KD33) | CyberArk | Security, Identity | WP02, WP28 | 1–2 | G3 (tested); Wave 1 G5 | CyberArk 8–12; Security 3–5; Identity 2–4 |
 | WP35 | Standing privilege removal: privileged group inventory, removal per wave, time-bound access, attestation, alerts (KD38) | Identity | CyberArk, Security, SIEM | WP01, WP09 | 1, 4–5 | Each G6 | Identity 10–18; CyberArk 4–8; Security 2–3 |
 | WP36 | Production verification test in each classification: installation verification, smoke test, site failover, Vault DR failover, backup recovery, configuration compliance scan (KD30) | Test | CyberArk, Network, Security | WP12, WP13, WP15, WP26; G4 | 3 | First G5 in each classification | Test 8–12; CyberArk 6–10; Network 2–4 |
+| WP37 | Custom connectors and CPM plugins (tiers T2–T3 and custom CPM plugins, Attachment H): build, security review, packaging into Ansible, testing in non-production; planning allowance outside the firm totals until the returns are in | CyberArk | Application owners, Security, DevSecOps | WP01 (Attachment H returns), WP30 | 1–2 (before G3); later waves for deferred items | G3 (tested); each G5 | Allowance: CyberArk 25–100 (3–6 custom connectors and 2–4 custom CPM plugins); application owners 1–3 per application; re-based at G1 |
 | — | Project management, gates, registers, CAB submissions, closure (KD2, KD20, KD45) | Project manager | All | — | All | All | Accelerated about 190 (0.8 FTE × 13 months); standard about 198 (0.6 FTE × 18 months), at 18.3 working days a month |
 
 **Onboarding example.** Replace these numbers with the Appendix 5 totals at G1. The example volume is
@@ -1281,7 +1286,14 @@ plus its password or SSH key, on one target. Examples:
 For example, ten Linux servers, each with `root`, are 10 accounts. Personal day-to-day user accounts are
 not onboarded, and application service accounts are out of scope ([Exclusions](#scope)).
 
-| Team | Target type | Number of targets | Privileged account(s) per target | Accounts (= targets × accounts per target) | Break-glass? | Can the application rotate it natively? | Password used by services, tasks, scripts or agents? | Client tool needed on PSM | Test target for non-production | Owner |
+Teams complete this template in the *Account inventory* sheet of the
+[intake workbook](attachment-h-intake-workbook.xlsx). Every application, console or tool used with a
+privileged account is also listed in the *Application intake* sheet, following
+[Attachment H](attachment-h-application-integration.md). The CyberArk team uses it to find
+applications that need a custom connector or CPM plugin, and to confirm that each client can run on a
+multi-user PSM server.
+
+| Team | Target type | Number of targets | Privileged account(s) per target | Accounts (= targets × accounts per target) | Break-glass? | Can it be rotated natively? | Password used by services, tasks, scripts or agents? | Client tool needed on PSM | Test target for non-production | Owner |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Example: Platform | Windows servers | 120 | local Administrator | 120 | Yes | n/a | Check services and tasks | RDP | `win-test-01` | Name |
 | Example: Platform | Linux servers | 200 | root | 200 | Yes | n/a | Check scripts | SSH | `lnx-test-01` | Name |
@@ -1295,7 +1307,8 @@ plan, or by the end of Phase 0 under the standard plan.
 
 **How precise to be.** Estimates to the nearest 10 accounts are enough for sizing. Exact counts are
 needed before each wave's G5. The returns set the onboarding effort (WP23), the platforms and connection
-components needed, the target flows, and the firewall volume.
+components needed (Attachment F), the custom integration effort (WP37), the target flows, and the firewall
+volume.
 
 ## Appendix 6 — Options considered
 
@@ -1450,6 +1463,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.19 | 2026-11-30 | Non-production first (DEC-27): gates G2–G4 redefined (detailed design, test summary report, authority to operate before any production installation); production verification test (KD30, WP36); 'pilot' renamed Wave 1; deliverables re-categorised and renumbered; testing split into non-production and PVT; production-specification non-production PSM nodes; A19, Q57, R34; schedule and effort updated |
 | 0.20 | 2026-11-30 | Security risk assessment and system security plan submitted with the LLD at G2 and accepted before G3 (now KD5); only the authority to operate is at G4; KD5, KD6, KD7, KD8, KD15, KD16, KD17, KD20, KD21 renumbered |
 | 0.21 | 2026-11-30 | Key deliverables made consistent with the non-production-first rule: every build, configuration and integration (including ServiceNow ticketing) has a non-production deliverable proven before the authority to operate and a production deliverable built after it; privacy impact assessment before G4; gate evidence aligned; 45 deliverables |
+| 0.22 | 2026-11-30 | CyberArk SME baseline: Attachment F (platforms, Safes, roles and permissions, CPM policy classes, connection components, baseline promotion and test matrix); Attachment H (application integration intake, connector tiers, custom connector and CPM plugin effort and test scenarios) with the intake workbook; WP37, R35, R36, Q58 |
 
 ### Glossary
 
@@ -1558,6 +1572,9 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
   - [Connect through PSM for SSH](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pasimp/psso-pmsp.htm)
   - [Configure dual control with ticketing](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pasimp/configuring-dual-control-together-with-ticketing-integration.htm)
   - [Version 10.6 what's new](https://docs.cyberark.com/pam-self-hosted/latest/en/content/release%20notes/rn-whatsnew10-6.htm) (requester match)
+- CyberArk Marketplace (connection components and CPM plugins) and the CyberArk documentation on the PSM
+  Universal Connector, web applications for PSM, and the CPM plugin frameworks (Terminal Plugin Controller,
+  .NET and web application plugins) [CA]: links confirmed by the CyberArk lead before G1
 - CyberArk: [Integrating with SIEM applications](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pasimp/integrating-with-siem-applications.htm)
 - Microsoft lifecycle: [Windows Server 2019](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2019), [2022](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2022), [2025](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2025)
 - Security Services PSD project kick-off notes, 9 November 2026 (internal; SIEM path CyberArk → Cribl → Splunk/DSOC)
