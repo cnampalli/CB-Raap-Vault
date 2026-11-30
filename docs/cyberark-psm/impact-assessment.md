@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.16 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.17 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-25 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -237,7 +237,7 @@ The zone model is *proposed*: Network maps it to the existing zones, VLANs and f
 | Z1 User | Dedicated administration workstations of the consuming teams (privileged operating environment); auditor workstations | Low to medium | — (users start connections) |
 | Z2 CND | Dedicated CND workstations | Low to medium | — |
 | Z3 PAM access | F5 virtual servers; PVWA (existing) | Medium | Z1, Z2; ticket checks from Z4; PTA and admin VMs; monitoring |
-| Z4a Session, consumer | Consumer PSM and PSMP | High | F5 only; live monitoring (named group); monitoring, Ansible |
+| Z4a Session, consumer | Consumer PSM and PSMP | Highest (governed as Tier 0, DEC-26) | F5 only; live monitoring (named group); monitoring, Ansible |
 | Z4b Session, CND | CND PSM and PSMP | High | F5 CND virtual servers; CND monitoring group (live monitoring); administration from Z4a; monitoring, Ansible |
 | Z5 PAM core | Vault, DR Vault (existing) | Highest | TCP 1858 from Z3, Z4, Z6, Z9; TCP 9022 from Z9 |
 | Z6 PAM management | CPM (existing), PTA | High | Vault audit syslog; DC events; administration through PSM |
@@ -317,6 +317,7 @@ path fails its non-production test, the architecture forum chooses a fallback at
 | Platforms | *Connect through PSM*, ticket required, recording on. Exclusive access and dual control for break-glass and high-risk accounts. |
 | Hardening | CyberArk hardening, SOE baseline, AppLocker. Only PSMConnect, PSMAdminConnect and administrators through PSM may log on to PSM/PSMP. |
 | Bypass prevention | At each wave's enforcement: firewall blocks, Windows GPOs, Linux `sshd` restrictions, jump host retirement; removal of standing membership of privileged AD groups (DEC-24); PTA and Splunk detect attempts. |
+| Tier 0 session hosts | Domain controllers, the Vault, PKI, hypervisors and backup are administered through the consumer PSM/PSMP pools, so every consumer node is governed as a Tier 0 asset (DEC-26): its own OU and GPOs, administered only by Tier 0 administrators through the Vault administration path; no lower-tier management agents or accounts with logon rights; patched within the Tier 0 timeframe; EDR in block mode; every interactive logon alerted to DSOC; hardening re-checked monthly. |
 | Privileged workstations | Privileged users connect only from dedicated administration workstations (A18). F1–F3 allow only those workstation networks to reach PVWA and the PSM/PSMP entry points. Ordinary user workstations cannot start privileged sessions. |
 | Standing privilege | Privileged AD groups (Domain, Enterprise and Schema Admins, built-in Administrators, Account, Server and Backup Operators, and equivalent groups for each platform) hold no permanent personal members. Domain-level administration uses vaulted accounts through PSM, or time-bound group membership (Q56). Membership is attested monthly, and any change alerts DSOC (DEC-24, KD41). |
 | Segregation of duties | Administrators work only through PSM to the Vault administration VMs, cannot delete recordings or audit, and Security reviews a sample monthly (R26).. CyberArk administrators are not members of CND Safes; any change to CND Safe membership needs CND dual-control approval and alerts CND and DSOC (insider-threat control for investigation records). |
@@ -457,7 +458,7 @@ bespoke approaches.
 
 | Practice | Recognised source | Where it is applied |
 |---|---|---|
-| The PAM platform is treated as Tier 0, and administration is tiered | Microsoft Enterprise Access Model | Zones Z5 and Z9; Vault administration VMs; Tier 0 break-glass |
+| The PAM platform is treated as Tier 0, and administration is tiered; hosts that run Tier 0 sessions are Tier 0 | Microsoft Enterprise Access Model | Zones Z5 and Z9; Vault administration VMs; Tier 0 break-glass |
 | Standalone, hardened Vault, not domain-joined, administered only from a dedicated host | CyberArk Vault security standard [CA] | Z5, Z9, DEC-07 |
 | Isolated, recorded privileged sessions; credentials never shown; access tied to a ticket | CyberArk Blueprint for Identity Security [CA]; Essential Eight, "Restrict administrative privileges" | PSM, PSMP, ticketing |
 | Emergency access that avoids normal dependencies, with split custody, monitoring and testing | Microsoft emergency access account guidance; ISM break-glass controls | Break-glass tiering (DEC-22, DEC-23) |
@@ -521,6 +522,7 @@ and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-23 | Two or three CyberArk internal (non-LDAP) emergency users per classification, under dual control and alerted. | Proposed; Security, G1 |
 | DEC-24 | No standing privilege: personal accounts are removed from privileged AD groups; domain-level administration uses vaulted accounts through PSM or time-bound membership. | Agreed by the sponsor; Security endorses at G1 |
 | DEC-25 | The CND pools are an evidence-integrity boundary for CND-owned tools, not a Tier 0 boundary. Tier 0 administration does not use them. | Agreed by the sponsor (2026-11-30) |
+| DEC-26 | The consumer PSM/PSMP pools also serve Tier 0 targets and are governed as Tier 0 assets; no separate Tier 0 pool. | Agreed by the sponsor (2026-11-30); Security endorses at G1 |
 
 ---
 
@@ -857,6 +859,7 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R30 | An AD outage blocks LDAP and PKIPN logins, PSM and PSMP, when privileged access is needed to fix AD | M | H | Internal emergency users (DEC-23); Tier 0 AD recovery credentials offline; IP-based runbooks; tested six-monthly | CyberArk lead |
 | R31 | Offline copies go stale, or the Tier 1 list grows too large to escrow | M | M | Rotate on use and reseal; register reconciled after every use and yearly; Tier 1 driven by the business impact analysis and capped | Security lead |
 | R32 | Personal admin accounts with standing privilege bypass PSM | H | H | DEC-24 and KD41: remove standing membership, time-bound access, monthly attestation, DSOC alerts on group changes and privileged personal logons | Identity lead |
+| R33 | Compromise of one consumer PSM/PSMP node exposes Tier 0 sessions, because the pool serves all tiers | L | H | DEC-26 Tier 0 governance of the pools; isolated sessions; no standing privilege (DEC-24); PTA and DSOC detection; reviewed at G1 with a dedicated Tier 0 pool as the fallback option | Security lead |
 
 ---
 
@@ -1358,6 +1361,7 @@ v0.11, and a final review of v0.12, found the following; each is addressed in th
 | 0.14 | 2026-11-30 | Numeric RTO and RPO targets for every component; backup, restore and DR test cadence; replication lag monitoring; industry practices table |
 | 0.15 | 2026-11-30 | No standing privilege: DEC-24, KD41, WP35, R32, Q56; use cases and G6 criteria; effort updated |
 | 0.16 | 2026-11-30 | Dedicated administration workstations recorded (A18) and enforced at F1–F3; CND pools defined as an evidence-integrity boundary (FR9, DEC-25) with CND dual control over CND Safes |
+| 0.17 | 2026-11-30 | Consumer PSM/PSMP pools governed as Tier 0 (DEC-26, R33) |
 
 ### Glossary
 
