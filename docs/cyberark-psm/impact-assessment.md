@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.13 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.14 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-25 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -91,6 +91,7 @@ at G1.
 | Effort | About **835–1,365 person-days** (accelerated) or 875–1,420 (standard), plus account onboarding; CyberArk team 277–472 of these ([Workstream commitments](#workstream-commitments)) |
 | Duration | Pilot about 4 months; all waves enforced about 9 months; acceptance about 10 months ([Figure 11](#delivery-plan)) |
 | Funding requested at G0 | Phase 0–1 envelope and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
+| Recovery targets | Vault: RTO 1 hour, RPO 15 minutes; session pools: under 5 minutes after a site loss ([Resilience and recovery](#resilience-and-recovery)) |
 | Ongoing run cost | About 2.7–4.8 FTE across teams ([Service operations](#service-operations)) |
 | Top risks | Firewall volume (R2), capacity at peak (R3), ServiceNow as a hard dependency (R5, R22), rotation breaking hard-coded passwords (R19, R27), accreditation timing (R15), an AD or CyberArk outage blocking privileged access (R30, R13) |
 
@@ -400,7 +401,7 @@ KD20.
 | Logging | Vault audit (syslog via XSL), PSM/PSMP, PVWA, CPM, PTA, F5, ServiceNow validation and operating system logs go through Cribl to Splunk over TLS. DSOC triages the use cases. |
 | Use cases (minimum) | Emergency path used; break-glass check-out; *Retrieve* outside break-glass; direct logon to an onboarded target from a non-PSM source; PTA high-risk alert; repeated failed authentication; CPM failure; recording upload failure; PSM/PSMP or PTA down; out-of-hours session; dormant account use; Safe permission change; Vault administration session. Core set before the pilot; full set before the first enforcement. |
 | PTA | Vault audit (including session activity) and domain controller events (source decided at G1, Q37). Alert-only at first; each automatic response needs Security approval after 4 weeks of tuning. While PTA is down, the Splunk use cases continue (R25). |
-| Monitoring | Service health, sessions per node (alert at 42), disk, certificates (60 days before expiry), F5 drain. |
+| Monitoring | Service health, sessions per node (alert at 42), disk, certificates (60 days before expiry), F5 drain, Vault replication lag (alert above 15 minutes) and daily backup success. |
 
 ### Capacity
 
@@ -416,14 +417,51 @@ KD20.
 
 ### Resilience and recovery
 
-| Component | On failure | RTO | RPO |
-|---|---|---|---|
-| PSM/PSMP node or site | Remaining nodes and site continue; active sessions on a failed node end | No loss of service for new sessions | A recording held on a failed node's disk uploads when the node returns *(to be validated, HA-04)* |
-| Vault | Failover to the DR Vault; all components hold both addresses and reconnect *(to be validated, DR-02)* | The existing Vault DR plan's values, which the CyberArk lead states here before G1 | As RTO |
-| PTA | Rebuilt from automation and backup | 2 business days | Daily configuration backup |
-| Vault administration VM | The other site's VM continues | No loss; rebuild in 1 business day | Daily configuration backup |
-| ServiceNow | Deny by default; emergency path | ServiceNow's own targets (Q42) | — |
-| Recording upload | Held on the PSM disk and retried, with an alert | — | No loss within disk capacity |
+The targets below are set at levels typical for a privileged access platform treated as critical (Tier 0)
+infrastructure. Service Operations confirms them against the business impact analysis (Q54) at G1. The
+DR tests then measure them before G4 and every year after. If a test misses a target, the design is
+fixed, or the steering group approves a revised target.
+
+| Component | Failure | Recovery | RTO (target) | RPO (target) |
+|---|---|---|---|---|
+| Session pool node | Node lost | The other nodes take new sessions; the failed node is rebuilt from automation | New sessions: under 1 minute (31-second health monitor). Rebuild: 1 business day | Credentials: none lost (held in the Vault). Sessions on the node end; its local recordings upload when the node returns *(to be validated, HA-04)* |
+| Session pools, one site | Site lost | F5 DNS answers with the other site only | New sessions: under 5 minutes (detection plus 30-second TTL), at half capacity | As for a node |
+| PVWA | Node or site lost | The other nodes and site continue | Under 5 minutes | None (state is held in the Vault) |
+| Vault | Primary Vault lost | Failover to the DR Vault; every component holds both addresses and reconnects (DR-02) | 1 hour | 15 minutes for credentials and audit; 1 hour for recordings. Replication lag is monitored, and alerts above these values |
+| Vault and DR Vault | Both lost or corrupted | Rebuild from the Vault backup, using Tier 0 envelopes. Tier 1 escrow keeps critical services running meanwhile | 24 hours | 24 hours (daily Vault backup) |
+| CPM | Active CPM lost | Activate the standby CPM | 4 hours (sessions unaffected; only rotations wait) | None (state is held in the Vault) |
+| PTA | Server lost | Rebuild from automation and backup; Splunk use cases continue meanwhile (R25) | 2 business days | 24 hours (daily configuration backup) |
+| Vault administration VM | VM or site lost | The other site's VM continues | Immediate. Rebuild: 1 business day | 24 hours (daily configuration backup) |
+| ServiceNow | Unavailable | Emergency path | Immediate, through the emergency path. ServiceNow itself: its own targets (Q42) | — |
+| Recording upload | Upload fails | Kept on the PSM disk, retried, and alerted | — | None while the 150 GB local disk lasts: about a day at full load |
+
+**Recovery practice.**
+- **Backups.** The Vault is backed up daily to a dedicated backup server using CyberArk's replication
+  utility, in addition to the DR Vault, which protects against corruption replicated to the DR copy
+  *(to be validated against the existing Vault backup)*. Every backup is monitored.
+- **Restore test.** Every quarter, a backup is restored to the non-production Vault and the elapsed time is
+  recorded (DR-03).
+- **Vault failover.** Failover to the DR Vault is tested every year, in an approved window, and the RTO and
+  RPO achieved are recorded against the targets (DR-02).
+- **Other tests.** Site failover is tested every year (HA-03). Break-glass, "AD down" and "CyberArk down"
+  are tested every six months (KD27, KD40).
+
+### Industry practices applied
+
+The design follows practices that are established and proven across industry and government, rather than
+bespoke approaches.
+
+| Practice | Recognised source | Where it is applied |
+|---|---|---|
+| The PAM platform is treated as Tier 0, and administration is tiered | Microsoft Enterprise Access Model | Zones Z5 and Z9; Vault administration VMs; Tier 0 break-glass |
+| Standalone, hardened Vault, not domain-joined, administered only from a dedicated host | CyberArk Vault security standard [CA] | Z5, Z9, DEC-07 |
+| Isolated, recorded privileged sessions; credentials never shown; access tied to a ticket | CyberArk Blueprint for Identity Security [CA]; Essential Eight, "Restrict administrative privileges" | PSM, PSMP, ticketing |
+| Emergency access that avoids normal dependencies, with split custody, monitoring and testing | Microsoft emergency access account guidance; ISM break-glass controls | Break-glass tiering (DEC-22, DEC-23) |
+| DNS-based global load balancing with pass-through | CyberArk load-balancing guidance [CA] | DEC-21 |
+| Default-deny segmentation into security zones | ISM network design and segmentation guidelines | Network zones, Appendix 2 |
+| Numeric recovery targets from a business impact analysis, tested regularly | NIST SP 800-34; ISO 22301 | Resilience and recovery |
+| Changes proven in non-production before production | ITIL change enablement and release management | Non-production environment |
+| Phase gates with design authority, accreditation and CAB approval | ITIL; IRAP assessment | Governance and gates |
 
 ### Non-production environment
 
@@ -682,7 +720,7 @@ Those run in approved windows before users are onboarded (R21).
 | Functional | Every connector against every target type | Non-production; smoke test in each classification |
 | Ticketing | Every eligible type; wrong state, window, requester; ServiceNow down or slow; emergency path allowed and denied; PSMP entry | Non-production; each classification |
 | Security | Bypass attempts; *Retrieve* denied; hardening; AppLocker breakout; RBAC; CND isolation; penetration test | Non-production; penetration and bypass tests in production |
-| HA and DR | Node loss, drain, site loss, recording continuity, F5 failover (HA-01 to HA-05); rebuild (DR-01); Vault failover (DR-02) | Non-production; site and Vault failover in production |
+| HA and DR | Node loss, drain, site loss, recording continuity, F5 failover (HA-01 to HA-05); rebuild (DR-01); Vault failover (DR-02); backup restore (DR-03). Times are measured against the RTO and RPO targets | Non-production; site and Vault failover in production |
 | Performance | Peak with one node out; launch time; upload throughput; PVWA load | Production (PROTECTED), before the pilot |
 | Other | Logging and use cases; break-glass, offline procedure, and the "AD down" and "CyberArk down" scenarios; CPM and onboarding; recordings; upgrade rehearsal; UAT per wave | Non-production; UAT in production |
 
@@ -1305,6 +1343,7 @@ v0.11, and a final review of v0.12, found the following; each is addressed in th
 | 0.11 | 2026-11-25 | Network and security design: zones, sites, flow matrix, trust boundaries, F5 LTM and DNS, second Vault administration VM, resource summary |
 | 0.12 | 2026-11-25 | Baseline rewrite for review: main body cut to decisions and design with detail in appendices; each fact stated once; professional diagrams generated from `tools/build_diagrams.py`. Diagram style accepted by the sponsor as the standard (2026-11-25). Issued for stakeholder review with four owned items open: funding envelope, Vault RTO/RPO, Q15, Q45 |
 | 0.13 | 2026-11-30 | Break-glass tiering model: new design section and Figure 9, DEC-22, DEC-23, KD40, WP34, R30, R31, Q53–Q55; ISM mapping and control responsibility; effort updated |
+| 0.14 | 2026-11-30 | Numeric RTO and RPO targets for every component; backup, restore and DR test cadence; replication lag monitoring; industry practices table |
 
 ### Glossary
 

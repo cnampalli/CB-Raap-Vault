@@ -1,4 +1,4 @@
-# Review request — Impact Assessment v0.13, CyberArk PSM
+# Review request — Impact Assessment v0.14, CyberArk PSM
 
 **To:** the reviewers listed below · **From:** CyberArk lead · **Respond by:** <date, 10 working days from issue>
 
@@ -25,7 +25,7 @@ to read; the appendices are for reference.
 | Item | Owner | Where |
 |---|---|---|
 | Phase 0–1 funding envelope and indicative BAU cost | Project manager | Costs; Executive summary |
-| Vault and DR Vault RTO and RPO values from the existing DR plan | CyberArk lead | Resilience and recovery |
+| Confirm the proposed RTO and RPO targets against the business impact analysis and the existing Vault DR plan | Service Operations manager, with the CyberArk lead | Resilience and recovery |
 | Baseline documents and versions (Q15) | CyberArk lead | Requirements and deliverables |
 | Accreditation authority for each classification (Q45) | Project manager | Open questions |
 
