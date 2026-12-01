@@ -559,14 +559,14 @@ def fig_schedule():
     s.add('<defs><pattern id="prep" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
           '<rect width="8" height="8" fill="#E3E8EE"/><line x1="0" y1="0" x2="0" y2="8" stroke="#8A97A6" stroke-width="3"/></pattern></defs>')
     rows = [
-        ('0  Discovery and HLD', '2027-01-04', '2027-02-05', '#5B6B7F'),
-        ('1  Non-production build, detailed design (LLD)', '2027-02-08', '2027-04-02', '#0F7C8C'),
-        ('2  Non-production testing, test summary report, ATO', '2027-04-05', '2027-07-02', '#0F7C8C'),
+        ('0  Discovery and HLD (G0–G1)', '2027-01-04', '2027-02-05', '#5B6B7F'),
+        ('1  Non-production build, detailed design (G1–G2)', '2027-02-08', '2027-04-02', '#0F7C8C'),
+        ('2  Non-production testing (G2–G3)', '2027-04-05', '2027-06-04', '#0F7C8C'),
+        ('3  Accreditation (G3–G4)', '2027-06-07', '2027-07-02', '#0F7C8C'),
         ('   Production infrastructure only (no CyberArk software)', '2027-04-05', '2027-07-02', 'url(#prep)'),
-        ('3  Production build (all classifications) and PVT', '2027-07-05', '2027-08-13', '#1F5FA8'),
-        ('4  Onboarding waves (Wave 1 first)', '2027-08-16', '2027-12-03', '#2E7D4F'),
-        ('5  Enforcement per wave', '2027-10-04', '2028-01-07', '#9B2C2C'),
-        ('6  Service transition and hypercare', '2027-08-16', '2028-02-04', '#6B4FA0'),
+        ('4  Production build and PVT (G4–first G5)', '2027-07-05', '2027-08-13', '#1F5FA8'),
+        ('5  Waves: onboarding, G6 enforcement, hypercare', '2027-08-16', '2028-01-21', '#2E7D4F'),
+        ('6  Transition and closure (to G7)', '2028-01-24', '2028-02-04', '#6B4FA0'),
     ]
     p = lambda t: dt.date.fromisoformat(t)
     for i, (label, a, b, col) in enumerate(rows):

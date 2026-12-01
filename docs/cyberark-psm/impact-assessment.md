@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.23 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.24 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-30 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
 | **Platform** | CyberArk PAM Self-Hosted 14.6 |
 | **Change type** | Major (confirmed by the sponsor) |
-| **Decision sought** | Approve scope, gates, the accelerated plan and Phase 0–1 funding at G0 ([Executive summary](#executive-summary)) |
+| **Decision sought** | Approve scope, gates, the accelerated plan and funding for Phases 0–1 (G0 to G2) at G0 ([Executive summary](#executive-summary)) |
 
 **How to read this document.** The main body is written to be read end to end in about 30 minutes.
 The detailed reference material sits in the appendices: resource tables, firewall flows, workstream
@@ -75,7 +75,7 @@ can retrieve privileged passwords, and sessions are neither recorded nor tied to
 **Decision sought at G0.** The steering group is asked to:
 1. approve the scope ([Scope](#scope)) and the gate model ([Governance and gates](#governance-and-gates));
 2. approve the **accelerated plan** and its preconditions ([Delivery plan](#delivery-plan));
-3. release funding for Phases 0 and 1 (envelope below), with the rest released by the steering group at G2; and
+3. release funding for Phases 0 and 1, to G2 (envelope below), with the rest released by the steering group at G2; and
 4. approve indicative BAU funding ([Service operations](#service-operations)), confirmed at G7.
 
 **Recommendation.** The CyberArk lead recommends the accelerated plan (DEC-18). It puts Wave 1, the first
@@ -92,7 +92,7 @@ at G1.
 | Network | Ten security zones (Z4 split into consumer and CND), 2 sites per classification, 26 F5 virtual servers, 12 F5 DNS wide IPs, 29 flow groups (F29 only in the F5 DNS fallback) ([Appendix 2](#appendix-2--network-flows)) |
 | Effort | About **915–1,470 person-days** (accelerated) or 940–1,510 (standard), plus account onboarding and the custom integration allowance (WP37); CyberArk team 287–490 of these ([Workstream commitments](#workstream-commitments)) |
 | Duration | Wave 1 live about 7.5 months; all waves enforced about 12 months; acceptance about 13 months ([Figure 11](#delivery-plan)) |
-| Funding requested at G0 | Phase 0–1 envelope and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
+| Funding requested at G0 | Envelope for Phases 0–1 (G0 to G2) and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
 | Recovery targets | Vault: RTO 1 hour, RPO 15 minutes; session pools: under 5 minutes after a site loss ([Resilience and recovery](#resilience-and-recovery)) |
 | Ongoing run cost | About 2.7–4.8 FTE across teams ([Service operations](#service-operations)) |
 | Top risks | Firewall volume (R2), capacity at peak (R3), ServiceNow as a hard dependency (R5, R22), rotation breaking hard-coded passwords (R19, R27), accreditation timing (R15), an AD or CyberArk outage blocking privileged access (R30, R13) |
@@ -185,14 +185,14 @@ vaulted and recorded, and the owner raises a concession.
 
 | # | Dependency | Owner | Needed by |
 |---|---|---|---|
-| D1 | VMs to specification from Data Centre Engineering (DCE) ([Appendix 1](#appendix-1--resource-summary)) | DCE | Non-production in Phase 1; production infrastructure during Phase 2, ready at G4 |
+| D1 | VMs to specification from Data Centre Engineering (DCE) ([Appendix 1](#appendix-1--resource-summary)) | DCE | Non-production in Phase 1; production infrastructure during Phases 2–3, ready at G4 |
 | D2 | Windows Server 2022 standard operating environment (SOE); RHEL 8 SOE confirmed for PSMP and PTA | Windows and Linux Platform | Readiness at G1 |
 | D3, D4 | IP addresses, DNS, F5 virtual servers; firewall flows ([Appendix 2](#appendix-2--network-flows)) | Network | Phase 1; target flows before each G5; blocks at each G6 |
 | D5, D6 | AD objects and RD Licensing; certificates | Identity; PKI | Non-production before G2; production before G4 |
 | D7 | Licences ([Appendix 1](#appendix-1--resource-summary), Table R6) | Procurement | Non-production before the Phase 1 build; production before G4 |
 | D8 | ServiceNow integration and validation logic | ServiceNow team | Non-production in Phase 1; production before the PVT |
 | D9, D10 | SIEM routes, DSOC use cases; monitoring | SIEM, DSOC; Monitoring and Control | Non-production before G3; production core before Wave 1; full before the first G6 |
-| D11 | Ansible environment (offline in SECRET), EDR and AppLocker policy | DevSecOps | Phase 1 |
+| D11 | Ansible environment (offline in SECRET), EDR and AppLocker policy | DevSecOps | Before G4 |
 | D12 | Account inventories, test users and account owners | Consuming teams, CND | Week 4 of Phase 0; owners before each G5 |
 | D13 | Recording retention period | Records management | Before Wave 1 |
 | D14 | Risk assessment, privacy assessment, authority to operate | Security | G4 in each classification |
@@ -664,27 +664,27 @@ person-days for all three classifications and non-production, summed from the wo
 [Appendix 4](#appendix-4--work-packages-and-raci). Detailed tasks and acceptance criteria are in
 [Appendix 3](#appendix-3--workstream-detail).
 
-| Team | Commits to | Needs (from, by) | Effort (d) | Phases | Lead signature |
+| Team | Commits to | Needs (from, by) | Effort (d) | Active between gates | Lead signature |
 |---|---|---|---|---|---|
 | CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 287–490 accelerated; 299–516 standard; plus onboarding and custom integration (WP37) | All | |
-| Data Centre Engineering | Up to 56 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | 0–1 | |
-| Network | IPs, DNS, F5 (26 virtual servers, 12 wide IPs), component and target flows, bypass blocks, jump host retirement, CRL proxy access | Flow requirements (CyberArk, G1; each wave −4 weeks) | 70–119 | 1–5 | |
-| Windows Platform | Windows Server 2022 SOE with the RDSH role; patching with drain | PSM OS requirements (Phase 0) | 14–28 | 0–1 | |
-| Linux Platform | RHEL 8 SOE confirmation; `sshd` restrictions on targets; RHEL 9 uplift plan | OS requirements; target lists | 9–18 | 0–1, 5 | |
-| Identity | OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review, target GPOs, sub-CA fix, UPN mapping, Tier 0 AD recovery credentials, standing privilege removal | AD change list (G1) | 37–62 | 1, 4, 5 | |
-| PKI | Server certificates; CA certificates and CRL details for PKIPN | Certificate list (G1) | 9–16 | 1 | |
-| Procurement | Licences and capacity (Appendix 1, Table R6) | Quantities (G1) | 6–12 | 0–1 | |
-| ServiceNow team | Integration, validation logic, test tickets, emergency support, CMDB, assignment groups | Attachment D (draft G1, final G2) | 25–40 | 1–3 | |
-| SIEM | Cribl routes; Splunk indexes, add-on, dashboards | Sources and samples (Phase 1) | 28–50 | 1–3 | |
-| DSOC | Use cases, runbooks, PTA triage | Attachment E (G2) | 14–28 | 2–5 | |
-| Monitoring and Control | Health, capacity and certificate alerts; F5 drain | Monitoring specification (G1) | 11–21 | 1–3 | |
-| DevSecOps | Ansible (offline in SECRET), scanning, EDR and AppLocker, handover | Playbooks (Phase 1) | 34–53 | 1–3, 6 | |
-| Security | Risk assessments, privacy assessment, policies, penetration tests, accreditation, break-glass custody and Tier 1 approval | HLD, LLD, test evidence | 35–63 | 0–4 | |
-| Test team | Strategy, plans, test data, non-production execution, test summary report, PVT reports | LLD (G2); non-production | 58–92 | 1–3 | |
-| Service Operations | Support model (L2 Security Operations, 24x7), KB, training, hypercare, acceptance | Runbooks, guides (before G5) | 14–21 | 2–6 | |
-| Records management | Retention, disposal, legal hold; archive (with Security) | Recording design (G2) | 3–5 | 1–2 | |
-| Backup | Configuration backup of the new servers | Backup scope (G2) | 3–6 | 1–3 | |
-| Consuming teams (6–10) and CND | Inventories, account owners, dependency checks, UAT, change windows | Templates (Phase 0); wave plan (G1) | 5–9 per team (30–90); CND 5–9 | 0, 4, 5 | |
+| Data Centre Engineering | Up to 56 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | G0–G2 | |
+| Network | IPs, DNS, F5 (26 virtual servers, 12 wide IPs), component and target flows, bypass blocks, jump host retirement, CRL proxy access | Flow requirements (CyberArk, G1; each wave −4 weeks) | 70–119 | G1 to the last G6 | |
+| Windows Platform | Windows Server 2022 SOE with the RDSH role; patching with drain | PSM OS requirements (Phase 0) | 14–28 | G0–G2 | |
+| Linux Platform | RHEL 8 SOE confirmation; `sshd` restrictions on targets; RHEL 9 uplift plan | OS requirements; target lists | 9–18 | G0–G2; each G6 | |
+| Identity | OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review, target GPOs, sub-CA fix, UPN mapping, Tier 0 AD recovery credentials, standing privilege removal | AD change list (G1) | 37–62 | G1–G2; each wave | |
+| PKI | Server certificates; CA certificates and CRL details for PKIPN | Certificate list (G1) | 9–16 | G1–G2 | |
+| Procurement | Licences and capacity (Appendix 1, Table R6) | Quantities (G1) | 6–12 | G0–G2 | |
+| ServiceNow team | Integration, validation logic, test tickets, emergency support, CMDB, assignment groups | Attachment D (draft G1, final G2) | 25–40 | G1–G5 | |
+| SIEM | Cribl routes; Splunk indexes, add-on, dashboards | Sources and samples (Phase 1) | 28–50 | G1–G5 | |
+| DSOC | Use cases, runbooks, PTA triage | Attachment E (G2) | 14–28 | G2 to the last G6 | |
+| Monitoring and Control | Health, capacity and certificate alerts; F5 drain | Monitoring specification (G1) | 11–21 | G1–G5 | |
+| DevSecOps | Ansible (offline in SECRET), scanning, EDR and AppLocker, handover | Playbooks (Phase 1) | 34–53 | G1–G5; G7 | |
+| Security | Risk assessments, privacy assessment, policies, penetration tests, accreditation, break-glass custody and Tier 1 approval | HLD, LLD, test evidence | 35–63 | G0–G4 | |
+| Test team | Strategy, plans, test data, non-production execution, test summary report, PVT reports | LLD (G2); non-production | 58–92 | G1–G5 | |
+| Service Operations | Support model (L2 Security Operations, 24x7), KB, training, hypercare, acceptance | Runbooks, guides (before G5) | 14–21 | G2–G7 | |
+| Records management | Retention, disposal, legal hold; archive (with Security) | Recording design (G2) | 3–5 | G1–G4 | |
+| Backup | Configuration backup of the new servers | Backup scope (G2) | 3–6 | G1–G5 | |
+| Consuming teams (6–10) and CND | Inventories, account owners, dependency checks, UAT, change windows | Templates (Phase 0); wave plan (G1) | 5–9 per team (30–90); CND 5–9 | G0–G1; each wave | |
 | Project management | Gates, registers, CAB submissions, reporting, closure | All teams | About 190 accelerated; 198 standard | All | |
 | **Total** | | | **About 915–1,470 accelerated; 940–1,510 standard**, plus onboarding (about 115 or 215 at the example volume) and the custom integration allowance (about 25–100, WP37) | | |
 
@@ -715,14 +715,14 @@ to operate lists the PVT as a condition, and it must pass before Wave 1 goes liv
 
 | Gate | When | Approved by | Evidence | Outcome |
 |---|---|---|---|---|
-| G0 | Before Phase 0 | Steering group, change authority | This document; cost envelope; plan; accreditation authorities named (Q45) | Scope, plan and Phase 0–1 funding |
+| G0 | Before Phase 0 | Steering group, change authority | This document; cost envelope; plan; accreditation authorities named (Q45) | Scope, plan and funding for Phases 0–1 (to G2) |
 | G1 | End of Phase 0 | Architecture forum (design); steering group (plan and effort) | HLD (KD1); decisions; non-production and component firewall matrix (KD3); zone mapping (Q51); G1 answers; confirmed effort; preconditions report | HLD endorsed; non-production build may start; effort re-baselined |
 | G2 | End of Phase 1 | Architecture forum (design); steering group (funding) | LLDs (KD4) updated with non-production design-validation findings; risk assessment and system security plan submitted with the LLDs (KD5); test strategy and plans (KD6); RBAC model; non-production built, configured and integrated (KD7–KD13) | Detailed design approved; formal testing may start; remaining funding released |
-| G3 | End of non-production testing | Test lead, with the Security lead and Service Operations | Every non-production deliverable tested (KD7–KD14); test evidence (KD15); penetration test report (KD16); test summary report (KD17); risk assessment and system security plan accepted (KD5) | Testing complete; accreditation submissions made |
-| G4 | Before any production installation, for each classification | Accreditation authority; then CAB | Approved LLD (KD4); accepted risk assessment and system security plan (KD5); penetration test report (KD16); test summary report (KD17); privacy impact assessment (KD18) | Authority to operate (KD19); CAB approves the production build (KD20) |
-| G5 | Before Wave 1 and each later wave | CAB with Service Operations | Production build complete (KD21–KD29); PVT report (KD30) at the first G5 in each classification; wave entry criteria (below) | Wave goes live |
-| G6 | Before each wave's enforcement | CAB | Enforcement entry criteria (below) | Direct paths closed |
-| G7 | After the last hypercare | Service Operations; steering group | Acceptance criteria (below); closure report | Service in BAU; project closed |
+| G3 | End of Phase 2 (non-production testing) | Test lead, with the Security lead and Service Operations | Every non-production deliverable tested (KD7–KD14); test evidence (KD15); penetration test report (KD16); test summary report (KD17); risk assessment and system security plan accepted (KD5) | Testing complete; accreditation submissions made |
+| G4 | End of Phase 3 (accreditation), before any production installation, for each classification | Accreditation authority; then CAB | Approved LLD (KD4); accepted risk assessment and system security plan (KD5); penetration test report (KD16); test summary report (KD17); privacy impact assessment (KD18) | Authority to operate (KD19); CAB approves the production build (KD20) |
+| G5 | Start of each wave (Phase 5); the first G5 in a classification ends Phase 4 | CAB with Service Operations | Production build complete (KD21–KD29); PVT report (KD30) at the first G5 in each classification; wave entry criteria (below) | Wave goes live |
+| G6 | Within each wave, before its enforcement | CAB | Enforcement entry criteria (below) | Direct paths closed |
+| G7 | End of Phase 6 | Service Operations; steering group | Acceptance criteria (below); closure report | Service in BAU; project closed |
 
 ### Recommended plan
 
@@ -738,16 +738,23 @@ hypercare and real usage), not the design, which non-production has already prov
 *Figure 11 — Delivery schedule (accelerated plan, illustrative start date). G4 follows G3 by the 4-week
 accreditation lead time (Q45). No CyberArk software is installed in production before G4.*
 
-| Phase | Content | Exit | Back-out |
-|---|---|---|---|
-| 0 Discovery and HLD | Inventories, wave plan, HLD, decisions, long-lead orders | G1 | Documents only |
-| 1 Non-production build and detailed design | Non-production VMs, SOE, flows, F5, AD, PKI, Ansible; PSM, PSMP, PTA, PKIPN, ServiceNow and SIEM in non-production; design validation; LLDs; test plans | G2 | Remove non-production objects |
-| 2 Non-production testing and accreditation | Every test area in non-production (see Testing); test summary report; accreditation. Production infrastructure is prepared in parallel, without CyberArk software | G3; G4 in each classification | Release unused production infrastructure |
-| 3 Production build and verification | All three classifications in parallel, from the same automation and versions as non-production, with CDS transfers and offline automation in SECRET; PVT in each classification | First G5 in each classification | Disable new components |
-| 4 Onboarding waves | Wave 1 (one PROTECTED team) first; platforms, accounts, break-glass, target flows, wave acceptance checks | 98% rotated; wave acceptance checks passed | Pause the wave; restore passwords to owners under dual control |
-| 5 Enforcement | Blocks, GPOs, `sshd` restrictions, jump host retirement per wave | Bypass tests blocked and alerted | The CAB may approve an emergency change that reopens one direct path for up to 5 days while the fault is fixed |
-| 6 Transition | Runbooks, support model, training, hypercare | G7 | Extend hypercare in 2-week steps |
-| Deferred connectors | Connectors marked deferred in Attachment F, tested in non-production first, then added in later waves | Test matrix passed in non-production | Connector stays unavailable |
+**Phases.** A phase is the period between two gates. This table is the only definition of the phases;
+elsewhere the document refers to gates. A phase starts only when its start gate is passed. Work that
+runs alongside a phase, such as preparing the service transition or adding deferred connectors, is an
+activity within that phase, not a phase of its own.
+
+| Phase | Name | Starts at | Ends at (exit gate) | What happens | Back-out |
+|---|---|---|---|---|---|
+| 0 | Discovery and high-level design | G0 | G1 | Inventories and intake (Appendix 5, Attachment H), wave plan, HLD, decisions, long-lead orders | Documents only |
+| 1 | Non-production build and detailed design | G1 | G2 | Non-production built, configured and integrated (KD7–KD14); design validation; LLDs and the risk assessment and system security plan submitted; test plans | Remove non-production objects |
+| 2 | Non-production testing | G2 | G3 | Every test area in non-production ([Testing](#testing)); test summary report (KD17) | Fix and re-test; the gate is not passed |
+| 3 | Accreditation | G3 | G4 | Accreditation assessment and the authority to operate for each classification (KD19). Production infrastructure is prepared, without CyberArk software | Release unused production infrastructure |
+| 4 | Production build and verification | G4 | First G5 in each classification | All three classifications built in parallel from the tagged baseline, with CDS transfers and offline automation in SECRET; PVT in each classification (KD30) | Disable new components |
+| 5 | Waves (repeats for each wave; Wave 1 first) | The wave's G5 | The wave's hypercare exit, after its G6 | Onboarding (platforms, accounts, break-glass, target flows, wave acceptance checks); at G6, enforcement (blocks, GPOs, `sshd` restrictions, jump host retirement); hypercare | Before G6: pause the wave and restore passwords to owners under dual control. After G6: the CAB may approve an emergency change that reopens one direct path for up to 5 days while the fault is fixed |
+| 6 | Transition and closure | Last wave's hypercare exit | G7 | Final handover, operational acceptance, closure report | Extend hypercare in 2-week steps |
+
+Deferred connectors are added in later waves, after they pass the test matrix in non-production
+(Attachment H); until then the connector stays unavailable.
 
 | Lever | Effect |
 |---|---|
@@ -1110,34 +1117,34 @@ from either site to either site.
 
 | # | From zone | To zone | Ports | Initiated by | Purpose | When |
 |---|---|---|---|---|---|---|
-| F1 | Z1, Z2 (dedicated administration workstation networks only) | Z3 (PVWA) | TCP 443 | User | PVWA portal, PVWA *Connect* | Phase 1 |
-| F2 | Z1 (dedicated administration workstation networks only) | Z3 (F5 consumer virtual servers) | TCP 3389, 22 | User | Sessions to the consumer pools | Phase 1 |
-| F3 | Z2 (dedicated CND workstations only) | Z3 (F5 CND virtual servers) | TCP 3389, 22 | User | Sessions to the CND pools | Phase 1 |
-| F4 | Z1, Z2 | Z8 (enterprise DNS resolvers), which forward the delegated wide-IP subdomain to the F5 DNS listeners | UDP/TCP 53 | Workstation, then resolver | Resolve wide IPs | Phase 1 |
-| F5 | Z3 (F5) | Z4a, Z4b, same site | TCP 3389, 22 | F5 (pass-through, SNAT) | Load-balanced sessions to local nodes | Phase 1 |
-| F6 | Z4a, Z4b (PSMP) | Z3 (PVWA), both sites | TCP 443 | PSMP | Ticket validation for SSH sessions [CA] | Phase 1 |
-| F7 | Z3 (PVWA) | Z8 (ServiceNow) | TCP 443 | PVWA | Ticket validation | Phase 1 |
-| F8 | Z3 (PVWA) | Z8 (proxy, then the CAs' CRL/OCSP; in SECRET, the internal CRL distribution point) | Proxy port, then TCP 80 | PVWA | PKIPN revocation checks (D16) | Phase 1 |
-| F9 | Z3 (PVWA), Z4a, Z4b, Z6 (CPM, PTA), Z9, both sites | Z5 (Vault and DR Vault), cross-site | TCP 1858 | Component | Vault protocol | Phase 1 |
-| F10 | Z9 (Vault administration VMs), both sites | Z5 (Vault and DR Vault), cross-site | TCP 9022 (to be validated) | Vault administration VM | PARAgent remote administration | Phase 1 |
+| F1 | Z1, Z2 (dedicated administration workstation networks only) | Z3 (PVWA) | TCP 443 | User | PVWA portal, PVWA *Connect* | Before G4 |
+| F2 | Z1 (dedicated administration workstation networks only) | Z3 (F5 consumer virtual servers) | TCP 3389, 22 | User | Sessions to the consumer pools | Before G4 |
+| F3 | Z2 (dedicated CND workstations only) | Z3 (F5 CND virtual servers) | TCP 3389, 22 | User | Sessions to the CND pools | Before G4 |
+| F4 | Z1, Z2 | Z8 (enterprise DNS resolvers), which forward the delegated wide-IP subdomain to the F5 DNS listeners | UDP/TCP 53 | Workstation, then resolver | Resolve wide IPs | Before G4 |
+| F5 | Z3 (F5) | Z4a, Z4b, same site | TCP 3389, 22 | F5 (pass-through, SNAT) | Load-balanced sessions to local nodes | Before G4 |
+| F6 | Z4a, Z4b (PSMP) | Z3 (PVWA), both sites | TCP 443 | PSMP | Ticket validation for SSH sessions [CA] | Before G4 |
+| F7 | Z3 (PVWA) | Z8 (ServiceNow) | TCP 443 | PVWA | Ticket validation | Before G4 |
+| F8 | Z3 (PVWA) | Z8 (proxy, then the CAs' CRL/OCSP; in SECRET, the internal CRL distribution point) | Proxy port, then TCP 80 | PVWA | PKIPN revocation checks (D16) | Before G4 |
+| F9 | Z3 (PVWA), Z4a, Z4b, Z6 (CPM, PTA), Z9, both sites | Z5 (Vault and DR Vault), cross-site | TCP 1858 | Component | Vault protocol | Before G4 |
+| F10 | Z9 (Vault administration VMs), both sites | Z5 (Vault and DR Vault), cross-site | TCP 9022 (to be validated) | Vault administration VM | PARAgent remote administration | Before G4 |
 | F11 | Z5 (Vault) | Z5 (DR Vault), cross-site | TCP 1858 | Vault | Replication (existing) | Existing |
-| F12 | Z5 | Z6 (PTA) | TCP 6514 (syslog over TLS; TCP 514 only with a Security-approved exception) | Vault | Vault audit, including PSM/PSMP session activity, for analytics | Phase 1 |
-| F13 | Z8 (domain controllers, or SIEM) | Z6 (PTA) | As decided at G1 (Q37) | Source | Domain controller events for analytics | Phase 1 |
-| F14 | Z6 (PTA) | Z3 (PVWA) | TCP 443 (to be validated) | PTA | PTA alerts in PVWA | Phase 1 |
-| F15 | Z4a, Z4b, Z6, Z9 | Z8 (AD) | TCP/UDP 53, TCP/UDP 88, TCP/UDP 389, TCP 464, TCP 636, TCP 445 | Component | Name resolution, Kerberos, DC locator and Group Policy, password change, LDAPS, AD Bridge | Phase 1 |
-| F16 | Z3, Z4a, Z4b, Z5, Z6, Z9 | Z8 (Cribl) | TCP 6514 (syslog over TLS), or TCP 9997 (Splunk forwarder) | Component | Logging | Phase 1 |
-| F17 | Z8 (monitoring) | Z3, Z4a, Z4b, Z6, Z9 | Monitoring tool ports (Attachment A) | Monitoring | Health | Phase 1 |
-| F18 | Z8 (monitoring) | Z3 (F5 management) | TCP 443 (iControl REST), using an F5 Operator role limited to the PAM partition (enable and disable pool members only) | Monitoring | Drain a failed node (R9) | Phase 1 |
-| F19 | Z8 (F5 DNS) | Z3 (F5 LTM), both sites | TCP 4353 (iQuery) | F5 DNS | Site health for global load balancing (DEC-21) | Phase 1 |
-| F20 | Z8 (Ansible controller) | Z4a, Z4b, Z6, Z9 | TCP 5986 (WinRM), TCP 22 (2222 on PSMP) | Ansible | Build and configuration | Phase 1 |
-| F21 | Z4a, Z4b, Z6, Z9 | Z8 (patching, NTP, CRL/OCSP, EDR, backup) | Each service's ports (Attachment A) | Component | Operations. Z5 reaches only NTP and backup | Phase 1 |
-| F22 | Z4a (consumer PSM, CyberArk administrators only) | Z4a, Z4b, Z6, Z9 | TCP 3389 (PSM, Vault administration VMs), TCP 2222 (PSMP), TCP 22 (PTA) | CyberArk administrator, through PSM | Server administration | Phase 1 |
+| F12 | Z5 | Z6 (PTA) | TCP 6514 (syslog over TLS; TCP 514 only with a Security-approved exception) | Vault | Vault audit, including PSM/PSMP session activity, for analytics | Before G4 |
+| F13 | Z8 (domain controllers, or SIEM) | Z6 (PTA) | As decided at G1 (Q37) | Source | Domain controller events for analytics | Before G4 |
+| F14 | Z6 (PTA) | Z3 (PVWA) | TCP 443 (to be validated) | PTA | PTA alerts in PVWA | Before G4 |
+| F15 | Z4a, Z4b, Z6, Z9 | Z8 (AD) | TCP/UDP 53, TCP/UDP 88, TCP/UDP 389, TCP 464, TCP 636, TCP 445 | Component | Name resolution, Kerberos, DC locator and Group Policy, password change, LDAPS, AD Bridge | Before G4 |
+| F16 | Z3, Z4a, Z4b, Z5, Z6, Z9 | Z8 (Cribl) | TCP 6514 (syslog over TLS), or TCP 9997 (Splunk forwarder) | Component | Logging | Before G4 |
+| F17 | Z8 (monitoring) | Z3, Z4a, Z4b, Z6, Z9 | Monitoring tool ports (Attachment A) | Monitoring | Health | Before G4 |
+| F18 | Z8 (monitoring) | Z3 (F5 management) | TCP 443 (iControl REST), using an F5 Operator role limited to the PAM partition (enable and disable pool members only) | Monitoring | Drain a failed node (R9) | Before G4 |
+| F19 | Z8 (F5 DNS) | Z3 (F5 LTM), both sites | TCP 4353 (iQuery) | F5 DNS | Site health for global load balancing (DEC-21) | Before G4 |
+| F20 | Z8 (Ansible controller) | Z4a, Z4b, Z6, Z9 | TCP 5986 (WinRM), TCP 22 (2222 on PSMP) | Ansible | Build and configuration | Before G4 |
+| F21 | Z4a, Z4b, Z6, Z9 | Z8 (patching, NTP, CRL/OCSP, EDR, backup) | Each service's ports (Attachment A) | Component | Operations. Z5 reaches only NTP and backup | Before G4 |
+| F22 | Z4a (consumer PSM, CyberArk administrators only) | Z4a, Z4b, Z6, Z9 | TCP 3389 (PSM, Vault administration VMs), TCP 2222 (PSMP), TCP 22 (PTA) | CyberArk administrator, through PSM | Server administration | Before G4 |
 | F23 | Z4a, Z4b (PSM) | Z7 | TCP 3389; TCP 1433 (SQL Server); TCP 5432 (PostgreSQL); TCP 443 (web consoles); other ports from Appendix 5 | PSM | Sessions to targets | Before each wave (G5) |
 | F24 | Z4a, Z4b (PSMP) | Z7 | TCP 22 | PSMP | SSH sessions to targets | Before each wave (G5) |
 | F25 | Z6 (CPM) | Z7, and Z8 (AD, for domain accounts such as PSMConnect) | The ports each platform needs (for example TCP 445 and RPC for Windows, TCP 22, database ports, LDAPS 636) | CPM | Verify, change and reconcile passwords | Before each wave (G5) |
 | F26 | Z1, jump hosts | Z7 | Administrative ports | — | **Denied**, then jump hosts retired | At each wave's enforcement (G6) |
-| F27 | Z1 (named monitoring group: auditors and CyberArk operators) to Z4a; Z2 (named CND monitoring group) to Z4b | Z4a, Z4b node addresses | TCP 3389 | Operator, through PVWA *Monitor* | Live monitoring connects to the node that runs the session, not the virtual server [CA] | Phase 1 |
-| F28 | Z9 (Vault administration VMs) | Z3 (PVWA) | TCP 443 | Vault administration VM | PVWA administration | Phase 1 |
+| F27 | Z1 (named monitoring group: auditors and CyberArk operators) to Z4a; Z2 (named CND monitoring group) to Z4b | Z4a, Z4b node addresses | TCP 3389 | Operator, through PVWA *Monitor* | Live monitoring connects to the node that runs the session, not the virtual server [CA] | Before G4 |
+| F28 | Z9 (Vault administration VMs) | Z3 (PVWA) | TCP 443 | Vault administration VM | PVWA administration | Before G4 |
 | F29 | Z3 (primary-site F5) | Z4a, Z4b at the secondary site | TCP 3389, 22 | F5 | **Only in the fallback without F5 DNS** (R29): the primary virtual servers also balance the secondary nodes | Only if Q52 shows F5 DNS is not available |
 
 No user or session flow runs between Z4a and Z4b, or between Z6 and Z9. The only flow from Z4a to Z4b is
@@ -1166,7 +1173,9 @@ after enforcement, from Z1 or Z2 to Z7.
 
 ### Non-production flows
 
-All within PROTECTED. Non-production is a single zone holding test data only. It uses a dedicated F5
+All within PROTECTED, built in Phase 1 (before G2). The production flows above are prepared during
+Phases 2–3 and carry no traffic until the authority to operate (G4). Non-production is a single zone
+holding test data only. It uses a dedicated F5
 partition and route domain with no route to the production PAM partition.
 
 | # | From | To | Ports | Purpose |
@@ -1219,46 +1228,46 @@ What each team does, and how its work is accepted. The summary is in
 Effort in person-days for all three classifications and non-production; where several teams work on a
 package, each team's share is shown.
 
-| WP | Work package | Owner | Supporting | Depends on | Phase | Gate | Effort (d) |
-|---|---|---|---|---|---|---|---|
-| WP01 | Discovery: Appendix 5 inventories, user inventory, wave plan | CyberArk | Consuming teams, CND | — | 0 | G1 | CyberArk 15–25; consuming teams 2–3 per team (12–30); CND 2–3 |
-| WP02 | HLD, LLDs, decision records, architecture forum submissions (KD1, KD4) | CyberArk | Security, Network | WP01 | 0–1 | G1, G2 | CyberArk 30–45 |
-| WP03 | Security risk assessments, system security plans, privacy impact assessment, penetration test coordination, accreditation submissions, concession approvals (KD5, KD16, KD18, KD19, KD34) | Security | CyberArk | WP02 | 0–4 | G2 (risk assessment and system security plan), G3 (penetration test), G4 (authority to operate) | Security 30–55; CyberArk 8–12 |
-| WP04 | Procurement: capacity, CALs, licences, RHEL, client tools (KD7, KD21) | Procurement | CyberArk, DCE | WP02 | 0–1 | G2 (non-production); G4 (production) | Procurement 6–12; CyberArk 2–3 |
-| WP05 | VM provisioning (up to 56) and placement; Vault storage expansion | DCE | — | WP04, WP06 | 1–2 | G2 (non-production); G4 (production) | DCE 35–60 |
-| WP06 | Windows Server 2022 SOE readiness and SOE; confirmation of the RHEL 8 SOE for PSMP and PTA | Windows Platform | Linux Platform, CyberArk | WP02 | 0–1 | G1 (readiness), G2 | Windows 14–28; Linux 3–6; CyberArk 3–5 |
-| WP07 | IP addresses, DNS, component firewall flows, including non-production (KD3) | Network | CyberArk | WP02 | 1–2 | G1 (non-production flows), G4 (production component flows) | Network 16–24 |
-| WP08 | Load balancing: VIPs, persistence, health checks, drain integration (KD22) | Network | Monitoring and Control, CyberArk | WP05, WP07 | 1–3 | G2 (non-production); G5 (production; HA-03 in the PVT) | Network 14–21 |
-| WP09 | AD: OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review (KD7, KD21) | Identity | CyberArk | WP02 | 1–2 | G2 (non-production); G4 (production) | Identity 14–21 |
-| WP10 | PKI certificates (PKI); the sub-CA GPO fix (Identity) and the PVWA certificate fixes (CyberArk) (KD8) | PKI | Identity, CyberArk | WP02 | 1 | G2 | PKI 7–12; Identity 2–3; CyberArk 1–2 |
-| WP11 | Ansible environment (all classifications, offline in SECRET) and playbooks (KD41) | DevSecOps | CyberArk | WP06 | 1–2 | G2 | DevSecOps 20–32; CyberArk 5–8 |
-| WP12 | PSM build and configuration: 18 nodes, plus contingency nodes when triggered (KD21, KD31) | CyberArk | DevSecOps | WP05–WP11, WP30 | 3 | G4 (start); G5 (complete) | CyberArk 28–42 |
-| WP13 | PSMP build and configuration: 18 nodes (AD Bridge, MFA caching, host keys, ticket prompt) (KD21) | CyberArk | Identity | WP05–WP11, WP30 | 3 | G4 (start); G5 (complete) | CyberArk 22–35 |
-| WP14 | Not used: the HTML5 Gateway is not included (DEC-06) | — | — | — | — | — | 0 |
-| WP15 | PTA deployment and integration: 3 production nodes and 1 non-production (KD24) | CyberArk | Identity, SIEM | WP05, WP06, WP11 | 3 | G4 (start); G5 (complete) | CyberArk 14–28 |
-| WP16 | ServiceNow integration in non-production and three instances, including validation logic and the PSMP ticket path (KD9, KD25) | ServiceNow | CyberArk, Security | WP02, WP30 | 1–3 | G3 (non-production); G5 (production) | ServiceNow 25–40; CyberArk 12–18 |
-| WP17 | Hardening, AppLocker, EDR exclusions, scanning | DevSecOps | CyberArk | WP06, WP11 | 1–3 | G3 | DevSecOps 14–21; CyberArk 4–6 |
-| WP18 | SIEM: Cribl, Splunk, dashboards (KD10, KD26) | SIEM | CyberArk | WP30, WP12–WP15 | 1–3 | G3 (non-production); G5 (production) | SIEM 28–50; CyberArk 4–6 |
-| WP19 | DSOC use cases and runbooks (KD10, KD26) | DSOC | SIEM, CyberArk | WP18 | 2–5 | G5 (core), first G6 (full) | DSOC 14–28; CyberArk 2–4 |
-| WP20 | Monitoring and alerting (KD11, KD27) | Monitoring and Control | CyberArk | WP30, WP12–WP15 | 1–3 | G3 (non-production); G5 (production) | Monitoring and Control 11–21; CyberArk 2–4 |
-| WP21 | Standard connection components and client tools, tiers T0–T1 (KD12, KD32): 15–25 components × 1–2 days, re-based from the Attachment H returns at G1 | CyberArk | DevSecOps | WP30 | 1–4 | G3 (non-production); each G5 | CyberArk 15–50 |
-| WP22 | Platforms, Safes, RBAC, CPM and reconcile policies (KD12, KD32): 20–30 platform types × 1–1.5 days = 20–45, plus 10 for the Safe and RBAC model | CyberArk | Identity, account owners | WP02 | 1–4 | G2 (model), G5 | CyberArk 30–55 |
-| WP23 | Account onboarding waves, including break-glass and native application credentials (KD36) | CyberArk | Account owners, Identity, Network | WP21, WP22, WP24, WP29 | 4 | G5 (start); G6 (complete) | CyberArk 0.05–0.15 per account (bulk) + 0.5–1 per non-standard application; account owners 1–2 per team (6–20); CND 1–2 |
-| WP24 | Target firewall flows for each wave (KD3) | Network | CyberArk | WP01, WP07 | 4 (before each wave) | G5 | Network 22–42 |
-| WP25 | Enforcement: bypass blocks and jump host retirement (Network), Windows target GPOs (Identity), Linux `sshd` restrictions (Linux Platform) (KD37) | Network | Identity, Linux Platform, CyberArk | WP23, WP18, WP19 | 5 | G6 | Network 14–24; Identity 8–14; Linux 6–12; CyberArk 4–6 |
-| WP26 | Non-production testing: smoke, functional, ticketing, security, HA, Vault failover, DR, performance, logging, UAT rehearsal; test summary report (KD6, KD15, KD17) | Test | CyberArk, all teams | WP30, WP16–WP20 (non-production) | 1–2 | G2 (plans), G3 (test summary report) | Test 50–80; CyberArk 20–30; consuming teams 1–2 per team (6–20); CND 1–2 |
-| WP27 | Service transition: runbooks, KB, training, communications, hypercare, CMDB, upgrade procedure, operational acceptance (produces KD29, KD35, KD39; supports KD13, KD40, KD42, KD43, KD44) | Service Operations | CyberArk | WP26 | 4–6 | G5, G7 | Service Operations 14–21; CyberArk 11–17 |
-| WP28 | Vault administration VMs: 6 production (one per site in each classification) and 1 non-production (KD23) | CyberArk | DCE, Network, DevSecOps | WP05, WP11 | 1–3 | G5 | CyberArk 8–13 |
-| WP29 | Credential dependency discovery before each wave (services, scheduled tasks, scripts, application configuration files, agents; CPM usages) | CyberArk | Account owners | WP01 | 0, 4 | G5 | CyberArk 10–20; consuming teams 1–2 per team (6–20); CND 1–2 |
-| WP30 | Non-production environment on the existing non-production Vault, PVWA and CPM: build, and maintenance until G7 (KD7) | CyberArk | DCE, Network, Identity, ServiceNow, SIEM | WP05, WP07, WP09, WP11 | 1–6 | G2 (ready for testing) | CyberArk 15–25 |
-| WP31 | Configuration backup of the new servers | Backup | CyberArk | WP05 | 1–3 | G3 (non-production); G5 (production) | Backup 3–6 |
-| WP32 | Recording lifecycle procedure: retention, archive, disposal, legal hold (KD14) | Records management | CyberArk, Security | WP02, D13 | 1–2 | G5 | Records 3–5; CyberArk 1–2 |
-| WP33 | PVWA certificate login (PKIPN) in production: trust stores, IIS client-certificate configuration, revocation through the proxy, issuer settings and LDAP UPN mapping on the 12 production PVWA nodes and non-production, following the *PVWA Certificate Authentication (PKIPN) Guide* (KD8, KD28) | CyberArk | PKI, Network, Identity | WP10, D16 | 1–3 | G5 (first wave in each classification) | CyberArk 15–25; PKI 2–4; Network 2–4; Identity 1–2 |
-| WP34 | Break-glass tiering: Tier 0 and Tier 1 register, offline escrow and custody, internal emergency users, outage runbooks and tests (KD13, KD33) | CyberArk | Security, Identity | WP02, WP28 | 1–2 | G3 (tested); Wave 1 G5 | CyberArk 8–12; Security 3–5; Identity 2–4 |
-| WP35 | Standing privilege removal: privileged group inventory, removal per wave, time-bound access, attestation, alerts (KD38) | Identity | CyberArk, Security, SIEM | WP01, WP09 | 1, 4–5 | Each G6 | Identity 10–18; CyberArk 4–8; Security 2–3 |
-| WP36 | Production verification test in each classification: installation verification, smoke test, site failover, Vault DR failover, backup recovery, configuration compliance scan (KD30) | Test | CyberArk, Network, Security | WP12, WP13, WP15, WP26; G4 | 3 | First G5 in each classification | Test 8–12; CyberArk 6–10; Network 2–4 |
-| WP37 | Custom connectors and CPM plugins (tiers T2–T3 and custom CPM plugins, Attachment H): build, security review, packaging into Ansible, testing in non-production; planning allowance outside the firm totals until the returns are in | CyberArk | Application owners, Security, DevSecOps | WP01 (Attachment H returns), WP30 | 1–2 (before G3); later waves for deferred items | G3 (tested); each G5 | Allowance: CyberArk 25–100 (3–6 custom connectors and 2–4 custom CPM plugins); application owners 1–3 per application; re-based at G1 |
-| — | Project management, gates, registers, CAB submissions, closure (KD2, KD20, KD45) | Project manager | All | — | All | All | Accelerated about 190 (0.8 FTE × 13 months); standard about 198 (0.6 FTE × 18 months), at 18.3 working days a month |
+| WP | Work package | Owner | Supporting | Depends on | Gate | Effort (d) |
+|---|---|---|---|---|---|---|
+| WP01 | Discovery: Appendix 5 inventories, user inventory, wave plan | CyberArk | Consuming teams, CND | — | G1 | CyberArk 15–25; consuming teams 2–3 per team (12–30); CND 2–3 |
+| WP02 | HLD, LLDs, decision records, architecture forum submissions (KD1, KD4) | CyberArk | Security, Network | WP01 | G1, G2 | CyberArk 30–45 |
+| WP03 | Security risk assessments, system security plans, privacy impact assessment, penetration test coordination, accreditation submissions, concession approvals (KD5, KD16, KD18, KD19, KD34) | Security | CyberArk | WP02 | G2 (risk assessment and system security plan), G3 (penetration test), G4 (authority to operate) | Security 30–55; CyberArk 8–12 |
+| WP04 | Procurement: capacity, CALs, licences, RHEL, client tools (KD7, KD21) | Procurement | CyberArk, DCE | WP02 | G2 (non-production); G4 (production) | Procurement 6–12; CyberArk 2–3 |
+| WP05 | VM provisioning (up to 56) and placement; Vault storage expansion | DCE | — | WP04, WP06 | G2 (non-production); G4 (production) | DCE 35–60 |
+| WP06 | Windows Server 2022 SOE readiness and SOE; confirmation of the RHEL 8 SOE for PSMP and PTA | Windows Platform | Linux Platform, CyberArk | WP02 | G1 (readiness), G2 | Windows 14–28; Linux 3–6; CyberArk 3–5 |
+| WP07 | IP addresses, DNS, component firewall flows, including non-production (KD3) | Network | CyberArk | WP02 | G1 (non-production flows), G4 (production component flows) | Network 16–24 |
+| WP08 | Load balancing: VIPs, persistence, health checks, drain integration (KD22) | Network | Monitoring and Control, CyberArk | WP05, WP07 | G2 (non-production); G5 (production; HA-03 in the PVT) | Network 14–21 |
+| WP09 | AD: OUs, GPOs, service accounts, delegations, RD Licensing, break-glass review (KD7, KD21) | Identity | CyberArk | WP02 | G2 (non-production); G4 (production) | Identity 14–21 |
+| WP10 | PKI certificates (PKI); the sub-CA GPO fix (Identity) and the PVWA certificate fixes (CyberArk) (KD8) | PKI | Identity, CyberArk | WP02 | G2 | PKI 7–12; Identity 2–3; CyberArk 1–2 |
+| WP11 | Ansible environment (all classifications, offline in SECRET) and playbooks (KD41) | DevSecOps | CyberArk | WP06 | G2 | DevSecOps 20–32; CyberArk 5–8 |
+| WP12 | PSM build and configuration: 18 nodes, plus contingency nodes when triggered (KD21, KD31) | CyberArk | DevSecOps | WP05–WP11, WP30 | G4 (start); G5 (complete) | CyberArk 28–42 |
+| WP13 | PSMP build and configuration: 18 nodes (AD Bridge, MFA caching, host keys, ticket prompt) (KD21) | CyberArk | Identity | WP05–WP11, WP30 | G4 (start); G5 (complete) | CyberArk 22–35 |
+| WP14 | Not used: the HTML5 Gateway is not included (DEC-06) | — | — | — | — | 0 |
+| WP15 | PTA deployment and integration: 3 production nodes and 1 non-production (KD24) | CyberArk | Identity, SIEM | WP05, WP06, WP11 | G4 (start); G5 (complete) | CyberArk 14–28 |
+| WP16 | ServiceNow integration in non-production and three instances, including validation logic and the PSMP ticket path (KD9, KD25) | ServiceNow | CyberArk, Security | WP02, WP30 | G3 (non-production); G5 (production) | ServiceNow 25–40; CyberArk 12–18 |
+| WP17 | Hardening, AppLocker, EDR exclusions, scanning | DevSecOps | CyberArk | WP06, WP11 | G3 | DevSecOps 14–21; CyberArk 4–6 |
+| WP18 | SIEM: Cribl, Splunk, dashboards (KD10, KD26) | SIEM | CyberArk | WP30, WP12–WP15 | G3 (non-production); G5 (production) | SIEM 28–50; CyberArk 4–6 |
+| WP19 | DSOC use cases and runbooks (KD10, KD26) | DSOC | SIEM, CyberArk | WP18 | G5 (core), first G6 (full) | DSOC 14–28; CyberArk 2–4 |
+| WP20 | Monitoring and alerting (KD11, KD27) | Monitoring and Control | CyberArk | WP30, WP12–WP15 | G3 (non-production); G5 (production) | Monitoring and Control 11–21; CyberArk 2–4 |
+| WP21 | Standard connection components and client tools, tiers T0–T1 (KD12, KD32): 15–25 components × 1–2 days, re-based from the Attachment H returns at G1 | CyberArk | DevSecOps | WP30 | G3 (non-production); each G5 | CyberArk 15–50 |
+| WP22 | Platforms, Safes, RBAC, CPM and reconcile policies (KD12, KD32): 20–30 platform types × 1–1.5 days = 20–45, plus 10 for the Safe and RBAC model | CyberArk | Identity, account owners | WP02 | G2 (model), G5 | CyberArk 30–55 |
+| WP23 | Account onboarding waves, including break-glass and native application credentials (KD36) | CyberArk | Account owners, Identity, Network | WP21, WP22, WP24, WP29 | G5 (start); G6 (complete) | CyberArk 0.05–0.15 per account (bulk) + 0.5–1 per non-standard application; account owners 1–2 per team (6–20); CND 1–2 |
+| WP24 | Target firewall flows for each wave (KD3) | Network | CyberArk | WP01, WP07 | G5 (before each wave) | Network 22–42 |
+| WP25 | Enforcement: bypass blocks and jump host retirement (Network), Windows target GPOs (Identity), Linux `sshd` restrictions (Linux Platform) (KD37) | Network | Identity, Linux Platform, CyberArk | WP23, WP18, WP19 | G6 | Network 14–24; Identity 8–14; Linux 6–12; CyberArk 4–6 |
+| WP26 | Non-production testing: smoke, functional, ticketing, security, HA, Vault failover, DR, performance, logging, UAT rehearsal; test summary report (KD6, KD15, KD17) | Test | CyberArk, all teams | WP30, WP16–WP20 (non-production) | G2 (plans), G3 (test summary report) | Test 50–80; CyberArk 20–30; consuming teams 1–2 per team (6–20); CND 1–2 |
+| WP27 | Service transition: runbooks, KB, training, communications, hypercare, CMDB, upgrade procedure, operational acceptance (produces KD29, KD35, KD39; supports KD13, KD40, KD42, KD43, KD44) | Service Operations | CyberArk | WP26 | G5, G7 | Service Operations 14–21; CyberArk 11–17 |
+| WP28 | Vault administration VMs: 6 production (one per site in each classification) and 1 non-production (KD23) | CyberArk | DCE, Network, DevSecOps | WP05, WP11 | G5 | CyberArk 8–13 |
+| WP29 | Credential dependency discovery before each wave (services, scheduled tasks, scripts, application configuration files, agents; CPM usages) | CyberArk | Account owners | WP01 | G5 | CyberArk 10–20; consuming teams 1–2 per team (6–20); CND 1–2 |
+| WP30 | Non-production environment on the existing non-production Vault, PVWA and CPM: build, and maintenance until G7 (KD7) | CyberArk | DCE, Network, Identity, ServiceNow, SIEM | WP05, WP07, WP09, WP11 | G2 (ready for testing) | CyberArk 15–25 |
+| WP31 | Configuration backup of the new servers | Backup | CyberArk | WP05 | G3 (non-production); G5 (production) | Backup 3–6 |
+| WP32 | Recording lifecycle procedure: retention, archive, disposal, legal hold (KD14) | Records management | CyberArk, Security | WP02, D13 | G5 | Records 3–5; CyberArk 1–2 |
+| WP33 | PVWA certificate login (PKIPN) in production: trust stores, IIS client-certificate configuration, revocation through the proxy, issuer settings and LDAP UPN mapping on the 12 production PVWA nodes and non-production, following the *PVWA Certificate Authentication (PKIPN) Guide* (KD8, KD28) | CyberArk | PKI, Network, Identity | WP10, D16 | G5 (first wave in each classification) | CyberArk 15–25; PKI 2–4; Network 2–4; Identity 1–2 |
+| WP34 | Break-glass tiering: Tier 0 and Tier 1 register, offline escrow and custody, internal emergency users, outage runbooks and tests (KD13, KD33) | CyberArk | Security, Identity | WP02, WP28 | G3 (tested); Wave 1 G5 | CyberArk 8–12; Security 3–5; Identity 2–4 |
+| WP35 | Standing privilege removal: privileged group inventory, removal per wave, time-bound access, attestation, alerts (KD38) | Identity | CyberArk, Security, SIEM | WP01, WP09 | Each G6 | Identity 10–18; CyberArk 4–8; Security 2–3 |
+| WP36 | Production verification test in each classification: installation verification, smoke test, site failover, Vault DR failover, backup recovery, configuration compliance scan (KD30) | Test | CyberArk, Network, Security | WP12, WP13, WP15, WP26; G4 | First G5 in each classification | Test 8–12; CyberArk 6–10; Network 2–4 |
+| WP37 | Custom connectors and CPM plugins (tiers T2–T3 and custom CPM plugins, Attachment H): build, security review, packaging into Ansible, testing in non-production; planning allowance outside the firm totals until the returns are in | CyberArk | Application owners, Security, DevSecOps | WP01 (Attachment H returns), WP30 | G3 (tested); each G5; later waves for deferred items | Allowance: CyberArk 25–100 (3–6 custom connectors and 2–4 custom CPM plugins); application owners 1–3 per application; re-based at G1 |
+| — | Project management, gates, registers, CAB submissions, closure (KD2, KD20, KD45) | Project manager | All | — | All | Accelerated about 190 (0.8 FTE × 13 months); standard about 198 (0.6 FTE × 18 months), at 18.3 working days a month |
 
 **Onboarding example.** Replace these numbers with the Appendix 5 totals at G1. The example volume is
 2,000 accounts and 20 non-standard applications.
@@ -1500,6 +1509,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.21 | 2026-11-30 | Key deliverables made consistent with the non-production-first rule: every build, configuration and integration (including ServiceNow ticketing) has a non-production deliverable proven before the authority to operate and a production deliverable built after it; privacy impact assessment before G4; gate evidence aligned; 45 deliverables |
 | 0.22 | 2026-11-30 | CyberArk SME baseline: Attachment F (platforms, Safes, roles and permissions, CPM policy classes, connection components, baseline promotion and test matrix); Attachment H (application integration intake, connector tiers, custom connector and CPM plugin effort and test scenarios) with the intake workbook; WP37, R35, R36, Q58 |
 | 0.23 | 2026-12-01 | Storage: new design section and Table R7 (storage type, tier and protocol for the Vault and every component; no NFS, SMB or S3 for CyberArk components; object storage only for the recording archive); DEC-28, A20, Q59 |
+| 0.24 | 2026-12-01 | Phases defined once, each by its start and exit gate (Phase 2 testing and Phase 3 accreditation separated; Phase 5 per wave); workstream and flow tables expressed in gates; phase column removed from the work packages; Figure 11 relabelled |
 
 ### Glossary
 
@@ -1556,6 +1566,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | OU | Organisational unit (Active Directory) |
 | PAM | Privileged Access Management |
 | PARAgent | The CyberArk agent that allows remote control of the Vault service from PARClient |
+| Phase | The period between two gates; defined once in [Recommended plan](#recommended-plan) |
 | PKI | Public key infrastructure (the internal certificate authority) |
 | PKIPN | PVWA certificate login using the Principal Name (UPN) in the certificate |
 | Platform | A CyberArk policy for a type of account (rotation, connection and session settings) |
