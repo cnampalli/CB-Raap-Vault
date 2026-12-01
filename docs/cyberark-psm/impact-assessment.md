@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.22 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.23 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-30 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -88,7 +88,7 @@ at G1.
 | At a glance | |
 |---|---|
 | Users | 540 privileged users (250 PROTECTED, 200 SECRET, 90 OFFICIAL) and 15 CND analysts |
-| New servers | 45 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 608 vCPU, 1,328 GB RAM, about 10.7 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault) ([Appendix 1](#appendix-1--resource-summary)) |
+| New servers | 45 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 608 vCPU, 1,328 GB RAM, about 10.7 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault); local block storage only, with no NFS, SMB or S3 for CyberArk components ([Storage](#storage)) ([Appendix 1](#appendix-1--resource-summary)) |
 | Network | Ten security zones (Z4 split into consumer and CND), 2 sites per classification, 26 F5 virtual servers, 12 F5 DNS wide IPs, 29 flow groups (F29 only in the F5 DNS fallback) ([Appendix 2](#appendix-2--network-flows)) |
 | Effort | About **915–1,470 person-days** (accelerated) or 940–1,510 (standard), plus account onboarding and the custom integration allowance (WP37); CyberArk team 287–490 of these ([Workstream commitments](#workstream-commitments)) |
 | Duration | Wave 1 live about 7.5 months; all waves enforced about 12 months; acceptance about 13 months ([Figure 11](#delivery-plan)) |
@@ -179,6 +179,7 @@ vaulted and recorded, and the owner raises a concession.
 | A17 | Normal Changes in state *Implement* inside their window are eligible tickets, as well as the types in Q41. | *Assumed*. ITSM process owner, G2 |
 | A18 | Every privileged user works from a dedicated administration workstation (CND from CND workstations; other teams from their own), and only those workstation networks can reach PVWA and the PSM/PSMP entry points. | Confirmed by the sponsor; Network confirms the source ranges in the flow matrix (F1–F3) before G1 |
 | A19 | The PROTECTED non-production Vault has a DR peer, or one is provided, so that Vault failover is tested before the authority to operate. | Open (Q57). CyberArk lead, G1 |
+| A20 | The existing Vault, DR Vault and backup server storage is block storage that can grow by the recording volume (Table R7), and the backup server's local disk can hold a full Vault copy. | Open (Q59). DCE manager, G1 |
 
 ### Dependencies
 
@@ -416,6 +417,23 @@ KD5.
 | PVWA and CPM | Current load is measured in Phase 0 (Q36); the architecture forum decides at G1 whether to add nodes (R20). |
 | Recordings | 1,000–2,000 sessions a day; 12–67 TB a year for each copy (Vault and DR Vault) at one-year retention; replication averages 3–17 Mbit/s. Wave 1 usage replaces these estimates. |
 
+### Storage
+
+Every CyberArk component in this change uses local block storage. No component needs network file
+storage (NFS, SMB/CIFS) or object storage (S3), and the Vault does not support them for its data [CA]
+(DEC-28). The storage type, tier and size of each component are in Table R7
+([Appendix 1](#appendix-1--resource-summary)).
+
+| Design point | Design |
+|---|---|
+| Principle | Block storage only: a VM disk on a datastore, or a SAN LUN, formatted NTFS (Windows) or XFS/ext4 (RHEL). No CyberArk server mounts an NFS export, an SMB share or an object store at runtime. |
+| Vault data | Credentials, audit, metadata and session recordings are held in Safes on the Vault's own block volumes [CA]. The recording growth (12–67 TB a year for each copy) is growth of the Vault's and DR Vault's block storage, on a performance tier, with separate volumes for the operating system, the Vault software and the Safe data [CA]. |
+| Vault protection at the storage layer | The Vault encrypts its data [CA], replicates to the DR Vault, and is backed up with CyberArk's replication utility. Storage-array replication, array snapshots and VM snapshots of a running Vault are not used as backup or disaster recovery, because they can capture an inconsistent Vault [CA]. |
+| Temporary recordings | PSM and PSMP write each recording to a local folder and upload it to the Vault when the session ends [CA]. The folder is on a local SSD-tier volume (PSM) or local disk (PSMP), never a network share, so a file-server outage cannot stop recording. |
+| User profiles on PSM | Local, temporary profiles cleaned up at logoff. No roaming profiles and no folder redirection to file servers, which would break the hardening and the profile clean-up [CA]. |
+| Storage outside CyberArk | Network or object storage appears only outside the CyberArk components: the enterprise backup target behind the Vault backup server; the recording archive (Q44), for which on-premises S3-compatible object storage with object lock (WORM) is recommended; and software staging for Ansible at build time. Each sits in its own classification and is accredited with it. |
+| Confirmation | DCE confirms the storage platform and growth headroom of the existing Vault, DR Vault and backup server before G1 (A20, Q59). |
+
 ### Resilience and recovery
 
 The targets below are set at levels typical for a privileged access platform treated as critical (Tier 0)
@@ -528,6 +546,7 @@ decisions and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-25 | The CND pools are an evidence-integrity boundary for CND-owned tools, not a Tier 0 boundary. Tier 0 administration does not use them. | Agreed (2026-11-30); endorsed at G1 |
 | DEC-26 | The consumer PSM/PSMP pools also serve Tier 0 targets and are governed as Tier 0 assets; no separate Tier 0 pool. | Agreed (2026-11-30); endorsed by the Security lead at G1 |
 | DEC-27 | Non-production first: production is built only after the LLD is approved, every test is complete in non-production with a test summary report, and the authority to operate is issued. PROTECTED non-production evidence supports all three authorities to operate; a PVT passes before Wave 1. | Agreed (2026-11-30); endorsed by the accreditation authorities at G4 |
+| DEC-28 | Local block storage only for every CyberArk component; network file or object storage only outside CyberArk (backup target, recording archive, software staging). | Proposed; architecture forum, G1 |
 
 ---
 
@@ -888,7 +907,7 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R3 | Peak demand exceeds 4 PSM nodes | M | H | Per-node load test in non-production; Wave 1 usage; scale-out trigger; contingency nodes | CyberArk lead |
 | R4 | CAL shortfall stops PSM sessions | M | H | Quantities agreed at G1; non-production licences before the Phase 1 build; production before G4 | Procurement |
 | R5 | A ServiceNow outage blocks access | M | H | Deny by default; alerted emergency path | ServiceNow service owner |
-| R6 | Recordings exhaust Vault storage or replication | M | H | Sizing, monitoring, archive (Q44) | CyberArk lead |
+| R6 | Recordings exhaust Vault storage or replication | M | H | Sizing, monitoring; block storage growth confirmed at G1 (Q59); archive to object storage (Q44) | CyberArk lead |
 | R7 | Hardening or EDR blocks PSM or client tools | M | M | Exclusions proven in non-production | DevSecOps lead |
 | R8 | Windows Server 2022 SOE is late | M | M | Readiness at G1; 2019 under concession | Windows Platform lead |
 | R9 | Health check passes while PSM is broken | M | H | Monitoring-driven drain | Network manager |
@@ -931,7 +950,8 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 |---|---|---|
 | Funding source and CyberArk entitlement (PSM, PSMP, PTA, non-production) | — | TBC (Q14) |
 | VMs: production, non-production, contingency | 45, 6, up to 5 | TBC |
-| Vault and DR Vault storage for recordings | 12–67 TB a year for each copy | TBC |
+| Vault and DR Vault storage for recordings (block, performance tier) | 12–67 TB a year for each copy | TBC |
+| Recording archive (object storage, Q44) | Sized by the retention period (D13) | TBC |
 | RDS CALs and Windows Server CALs | About 655 each | TBC |
 | Windows Server and RHEL licences | 32 Windows VMs (456 cores if per VM); 24 RHEL | TBC |
 | F5 virtual servers and the F5 DNS module | 26; 3 modules (Q52) | TBC |
@@ -962,9 +982,10 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 | Q55 | Safe locations and custodians at each site; are sealed envelopes acceptable at SECRET? | Security lead | G1 |
 | Q57 | Non-production DR Vault for the failover test (A19); isolated recovery host for production backup restores | CyberArk lead | G1 |
 | Q58 | Access to the CyberArk Marketplace from the classified networks, and CyberArk's support position on custom connectors and plugins | CyberArk lead | G1 |
+| Q59 | Storage platform behind the existing Vault, DR Vault and backup server (local, SAN or vSAN; tier), and its growth headroom | DCE manager | G1 |
 | Q56 | Time-bound access mechanism: AD time-limited group membership (needs the AD Privileged Access Management feature) or vaulted accounts only | Identity lead | G1 |
 | Q40 | Native emergency ticket bypass in 14.6; PSMP emergency path | CyberArk lead (non-production test) | G2 |
-| Q44 | Archive system for recordings | Records management lead | G2 |
+| Q44 | Archive system for recordings (recommended: on-premises S3-compatible object storage with object lock) | Records management lead | G2 |
 | Q54 | Tier 1 list: systems whose maximum tolerable downtime is shorter than CyberArk's recovery time | Project manager, with service owners | G2 |
 | Q50 | CMDB quality for CI matching (only if CI matching is added) | ServiceNow team | G2 |
 
@@ -983,11 +1004,11 @@ record of what is built. Totals are calculated from Tables R1 and R2.
 
 | Role | Operating system | vCPU | RAM (GB) | OS disk (GB) | Data disk (GB) | NICs | Basis |
 |---|---|---|---|---|---|---|---|
-| PSM | Windows Server 2022 | 16 | 32 | 100 | 150, SSD tier (temporary recordings) | 1 | CyberArk 31–60 sessions tier [CA]; design limit 42 sessions per node |
+| PSM | Windows Server 2022 | 16 | 32 | 100 | 150, local block, SSD tier (temporary recordings) | 1 | CyberArk 31–60 sessions tier [CA]; design limit 42 sessions per node |
 | PSMP | RHEL 8 | 8 | 16 | 40 | 60 (temporary workspace) | 1 | Above CyberArk's minimum of 4 cores, 8 GB, 10 + 40 GB [CA] |
 | PTA | RHEL 8, minimal | 8 | 32 | 100 | 400 | 1 | To be validated against CyberArk's PTA specification |
 | Vault administration VM | Windows Server 2022 | 4 | 16 | 100 | — | 1 | Administration tools only |
-| Non-production PSM | Windows Server 2022 | 16 | 32 | 100 | 150, SSD tier | 1 | Production specification, so that per-node capacity is proven before the authority to operate (DEC-27) |
+| Non-production PSM | Windows Server 2022 | 16 | 32 | 100 | 150, local block, SSD tier | 1 | Production specification, so that per-node capacity is proven before the authority to operate (DEC-27) |
 | Non-production PSMP | RHEL 8 | 4 | 8 | 40 | 40 | 1 | CyberArk minimum for PSMP [CA] |
 | Non-production PTA | RHEL 8, minimal | 4 | 16 | 100 | 200 | 1 | Reduced for test volumes |
 | Non-production Vault administration VM | Windows Server 2022 | 4 | 16 | 100 | — | 1 | As production |
@@ -1021,6 +1042,20 @@ record of what is built. Totals are calculated from Tables R1 and R2.
 | Vault (primary site), all three classifications | 12–67 TB | DCE |
 | DR Vault (secondary site), all three classifications | 12–67 TB | DCE |
 | **Total recording storage** | **24–134 TB** | DCE |
+
+**Table R7 — Storage type by component** (design in [Storage](#storage))
+
+| Component | What it stores | Storage type and format | Tier | Size | NFS, SMB or S3? | Protection |
+|---|---|---|---|---|---|---|
+| Vault and DR Vault (existing) | Safes: credentials, audit, metadata, recordings | Block (dedicated datastore or SAN LUN), NTFS; separate volumes for the OS, the Vault software and Safe data [CA] | Performance (SSD or flash), low latency | Existing, plus 12–67 TB a year for each copy | Not supported [CA] | Vault encryption [CA]; replication to the DR Vault; daily backup; no array or VM snapshots |
+| Vault backup server (existing, *to be validated*) | Backup copy made by CyberArk's replication utility [CA] | Local block, NTFS | Capacity | At least the Vault's data plus a year's growth | Target is local disk [CA]; the enterprise backup then copies it to its own disk, tape or object storage | Enterprise backup policy |
+| PSM | OS, CyberArk software, client tools; temporary recordings | Local block, NTFS; recordings on a separate volume | SSD for the recordings volume | 100 + 150 GB | No | Rebuilt from automation; configuration backup |
+| PSMP | OS; temporary recordings and workspace | Local block, XFS/ext4 | Standard | 40 + 60 GB | No | As PSM |
+| PTA | OS; analytics data | Local block, XFS/ext4 | Standard; SSD preferred for the data volume | 100 + 400 GB | No [CA] | Configuration backup |
+| Vault administration VM | OS; administration tools | Local block, NTFS | Standard | 100 GB | No | Rebuilt; configuration backup |
+| PVWA, CPM (existing) | OS; application | Local block (unchanged) | — | — | No | Existing |
+| Recording archive (Q44) | Recordings after their active period | Outside CyberArk. Recommended: on-premises S3-compatible object storage with object lock (WORM) in each classification; alternatively an archive NAS | Capacity | Set by the retention period (D13) | Yes: the only place object storage applies | Accredited at the classification; legal hold by object lock |
+| Software staging | Installers, patches, Ansible artefacts | Ansible controller repository; HTTPS or SMB at build time | — | Small | Build time only, never at runtime | DevSecOps |
 
 **Table R4 — Network resources**
 
@@ -1160,7 +1195,7 @@ What each team does, and how its work is accepted. The summary is in
 
 | Team | Tasks | Accepted when |
 |---|---|---|
-| Data Centre Engineering | Provide the 6 non-production VMs within 4 weeks of the start of Phase 1, and 15 VMs per classification (6 PSM, 6 PSMP, 1 PTA at the primary site, 2 Vault administration VMs, one per site) by G4, all requested in Phase 0; hold capacity for 5 contingency PSM; split pools across sites with host anti-affinity; expand Vault and DR Vault storage and state the lead time before G1; apply the backup policy. | VMs to the build sheet; placement evidence; backups configured |
+| Data Centre Engineering | Provide the 6 non-production VMs within 4 weeks of the start of Phase 1, and 15 VMs per classification (6 PSM, 6 PSMP, 1 PTA at the primary site, 2 Vault administration VMs, one per site) by G4, all requested in Phase 0; hold capacity for 5 contingency PSM; split pools across sites with host anti-affinity; expand Vault and DR Vault storage and state the lead time before G1; apply the backup policy. Provide local block storage to Table R7 (no NFS or SMB mounts on CyberArk servers), and confirm the storage platform and headroom of the existing Vault, DR Vault and backup server (Q59). | VMs to the build sheet; placement evidence; backups configured |
 | Network | Provide IP addresses and DNS records; implement the flows in Appendix 2 at the gates in KD3, target flows before each wave, and bypass blocks and jump host retirement at each enforcement; build the F5 LTM virtual servers and F5 DNS wide IPs as designed in [Sites, high availability and load balancing](#sites-high-availability-and-load-balancing), with delegation from enterprise DNS; confirm replication bandwidth before G2. Firewall effort assumes 30–60 target networks and is re-based on the inventory at G1. | Every rule flow-tested; HA-01, HA-02, HA-04 and HA-05 pass in non-production and HA-03 in the PVT; bypass tests blocked and alerted |
 | Windows Platform | Provide the Windows Server 2022 SOE in all three classifications (readiness confirmed at G1); allow the RDSH role, CyberArk hardening and AppLocker, recording each deviation for Security; patch monthly with drain. | PSM installs and hardens on the SOE in non-production |
 | Linux Platform | Confirm the RHEL 8 SOE (8.8 or later, minimal for PTA) before G1 and raise the RHEL 8 concession; plan the RHEL 9 uplift before May 2029; allow PSMP's `sshd` changes, with server administration on port 2222 from PSM and Ansible only; apply target `sshd` restrictions at each enforcement; patch monthly with drain. | PSMP and PTA install cleanly; SSH bypass attempts rejected |
@@ -1464,6 +1499,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.20 | 2026-11-30 | Security risk assessment and system security plan submitted with the LLD at G2 and accepted before G3 (now KD5); only the authority to operate is at G4; KD5, KD6, KD7, KD8, KD15, KD16, KD17, KD20, KD21 renumbered |
 | 0.21 | 2026-11-30 | Key deliverables made consistent with the non-production-first rule: every build, configuration and integration (including ServiceNow ticketing) has a non-production deliverable proven before the authority to operate and a production deliverable built after it; privacy impact assessment before G4; gate evidence aligned; 45 deliverables |
 | 0.22 | 2026-11-30 | CyberArk SME baseline: Attachment F (platforms, Safes, roles and permissions, CPM policy classes, connection components, baseline promotion and test matrix); Attachment H (application integration intake, connector tiers, custom connector and CPM plugin effort and test scenarios) with the intake workbook; WP37, R35, R36, Q58 |
+| 0.23 | 2026-12-01 | Storage: new design section and Table R7 (storage type, tier and protocol for the Vault and every component; no NFS, SMB or S3 for CyberArk components; object storage only for the recording archive); DEC-28, A20, Q59 |
 
 ### Glossary
 
@@ -1476,6 +1512,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | Authority to operate | The accreditation authority's approval to use a system in production at a classification (G4); issued before any production installation |
 | BAU | Business as usual: the service after project handover |
 | BIA | Business impact analysis: sets the maximum tolerable downtime of each service |
+| Block storage | Storage presented to a server as a disk (a VM disk or SAN LUN) and formatted with a file system; used by every CyberArk component |
 | Break-glass | An emergency account for use when normal access fails |
 | CAB | Change advisory board: approves production changes (G4 production build, G5, G6) |
 | CAL | Client Access Licence (RDS CAL: Remote Desktop Services CAL) |
@@ -1513,6 +1550,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | M&C | Monitoring and Control team |
 | MFA | Multi-factor authentication |
 | NLA | Network Level Authentication (RDP) |
+| Object storage (S3) | Storage accessed as objects over an HTTP API (S3-compatible); used here only for the recording archive (Q44) |
 | OOB | Out-of-band management (for example, iLO and iDRAC) |
 | Operational acceptance | Service Operations' acceptance of the service into BAU (G7) |
 | OU | Organisational unit (Active Directory) |
@@ -1549,6 +1587,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | Wave | A group of teams, targets and accounts onboarded and enforced together |
 | Wave 1 | The first production wave: one PROTECTED team on the tested, accredited and verified platform |
 | WebDriver | The browser automation component that PSM web connectors use |
+| WORM / object lock | Write once, read many: object storage that prevents deletion or change until a retention date |
 | XSL | The stylesheet language the Vault uses to format syslog output |
 | Zone | A network segment with its own trust level, separated from other zones by firewalls (Z1–Z9, with Z4 split into Z4a and Z4b) |
 

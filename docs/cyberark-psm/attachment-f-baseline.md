@@ -213,6 +213,8 @@ The values below are *proposed*. Parameter names follow the platform's policy se
 - Live monitoring and termination work for the component.
 - The component and its client are installed identically on every node of the pool, through the
   Ansible role. A component missing from one node fails behind the F5 (R14).
+- Client software and user profiles stay on the PSM node's local disk: no client run from a network
+  share, and no roaming profiles or folder redirection (Storage, DEC-28).
 - Client versions are pinned and recorded in the baseline. An update is a change: non-production
   first.
 
