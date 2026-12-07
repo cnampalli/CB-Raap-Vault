@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.25 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.26 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-30 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -26,7 +26,7 @@ one home, and other sections link to it.
 | Workstream leads | [Workstream commitments](#workstream-commitments) (each lead signs their row), [Appendix 3](#appendix-3--workstream-detail), [Appendix 4](#appendix-4--work-packages-and-raci) | G1 (effort confirmed) |
 | Service Operations, test lead | [Delivery plan](#delivery-plan), [Impact](#impact), [Resilience and recovery](#resilience-and-recovery) | G2, G3, G5, G7 |
 
-**Conventions.** Every open item has one owner (a role) and the gate by which it is needed; calendar
+**Conventions.** **[CA ✓]** marks a CyberArk fact confirmed on 2026-12-07 against CyberArk's current PAM Self-Hosted documentation and the 14.6 release notes (see References); the CyberArk lead re-checks it against the version-pinned 14.6 pages, which could not be opened from the authoring environment. Every open item has one owner (a role) and the gate by which it is needed; calendar
 dates are set at G0. **[CA]** marks a fact from the CyberArk documentation, which the CyberArk lead checks
 against version 14.6 before G1. *(to be validated)* marks a statement that has not been confirmed yet,
 and each one names the check that will confirm it. Identifiers: A assumption, R risk, D dependency, DEC
@@ -283,11 +283,11 @@ that industry practice expects for a Tier 0 platform.
 | Component | Model | Per classification | Reason |
 |---|---|---|---|
 | Vault and DR Vault (existing) | Active / passive | 1 + 1 | CyberArk's disaster-recovery replication [CA] |
-| PVWA (existing) | Active-active behind F5 at both sites | 2 per site | One node per site is not enough. Smart-card login, PSM *Connect*, PSMP ticket validation and PSMP MFA caching all go through PVWA, so each site needs N+1 for patching and node failure. Capacity is confirmed by Q36 |
+| PVWA (existing) | Active-active behind F5 at both sites | 2 per site | CyberArk supports several PVWAs on one Vault behind a load balancer with sticky sessions, all on the same version, and its reference designs deploy PVWAs in pairs or larger pools [CA ✓]. One node per site is not enough. Smart-card login, PSM *Connect*, PSMP ticket validation and PSMP MFA caching all go through PVWA, so each site needs N+1 for patching and node failure. Capacity is confirmed by Q36 |
 | CPM (existing) | Active / standby | 1 + 1 | One active CPM manages a given set of Safes [CA] |
 | PSM and PSMP | Active-active behind F5 at both sites | 4 + 2 each, half at each site | As designed above |
 | Vault administration VMs | Two independent hosts, both usable at any time | 1 per site | They hold no state, so they are not clustered and nothing fails over; if one is lost, administrators use the other (DEC-07) |
-| PTA | Active / passive | 1 active at the primary site + 1 passive DR at the secondary site | PTA does not run active-active [CA]. The DR PTA is activated by runbook when the primary is lost [CA, *to be validated against 14.6*] (DEC-05) |
+| PTA | Active / passive | 1 active at the primary site + 1 passive DR at the secondary site | PTA supports only one secondary (DR) server and only a manual failover; there is no active-active option. The secondary is kept in sync by database replication and file synchronisation; at failover a promote script makes it primary [CA ✓] (DEC-05) |
 
 ### Sessions and access
 
@@ -325,10 +325,12 @@ classification, against that classification's PVWA, revocation service and direc
 | Requirement | Design |
 |---|---|
 | Certificate | The card certificate carries the user's UPN in the subject alternative name (*Principal Name*), and the smart-card logon and client authentication uses [CA]. |
-| Trust | Each PVWA node trusts only the CAs that issue smart-card certificates (root in *Trusted Root*, issuing CA in *Intermediate*), and no other CA for client login (KD8). |
+| Trust | Each PVWA node trusts only the CAs that issue smart-card certificates (root in *Trusted Root*, issuing CA in *Intermediate*), and no other CA for client login (KD8). PVWA's `ValidatePKICertificate` option is set to Yes, which adds checks that the certificate is not self-signed and does not use SHA-1 or MD5, and that it was issued by the configured issuer [CA ✓]. |
 | Revocation | Each PVWA node checks every login against OCSP, falling back to the CRL, through the proxy (F8, D16); in SECRET, against the internal CRL distribution point. Each classification uses its own reachable revocation service; no flow crosses classifications. |
-| Load balancer | The existing F5 virtual servers for PVWA pass the TLS connection through without decrypting it, so the client certificate reaches IIS (A22). Source-address persistence; the health monitor checks the PVWA logon page. |
+| Load balancer | The existing F5 virtual servers for PVWA pass the TLS connection through without decrypting it, so the client certificate reaches IIS (A22). CyberArk requires sticky sessions and a load balancer that does not change page content or the application path, with a simple health-check page [CA ✓]; source-address persistence provides the stickiness. |
 | Directory | The UPN is unique in each classification's directory and matches the certificate exactly. The Vault finds the LDAP user by UPN (*PVWA Certificate Authentication (PKIPN) Guide*). |
+| PVWA configuration | The `pkipn` authentication method is enabled; the LDAP profile's `UserLogonName` is changed from `sAMAccountName` to `userPrincipalName`, with a matching directory mapping [CA ✓]. IIS requires client certificates on the PVWA application. With TLS 1.3, the IIS binding must negotiate client certificates (post-handshake authentication) [CA ✓]. |
+| Revocation check owner | CyberArk's documentation does not describe a PVWA-level CRL or OCSP check; revocation is checked by IIS and Windows certificate chain validation on each PVWA node. The non-production test proves it by refusing a revoked certificate (KD8). |
 | Mapping strength | UPN mapping now; strong certificate mapping is tracked as a concession ([Debt and concessions](#debt-and-concessions)). |
 | Outside PKIPN | PSMP users cannot use the card in an SSH client; they use PVWA MFA caching, a short-lived SSH key issued after smart-card login (A6). Internal emergency users log in without the card (DEC-23). |
 
@@ -511,7 +513,7 @@ fixed, or the steering group approves a revised target.
 | Vault | Primary Vault lost | Failover to the DR Vault; every component holds both addresses and reconnects (DR-02) | 1 hour | 15 minutes for credentials and audit; 1 hour for recordings. Replication lag is monitored, and alerts above these values |
 | Vault and DR Vault | Both lost or corrupted | Rebuild from the Vault backup, using Tier 0 envelopes. Tier 1 escrow keeps critical services running meanwhile | 24 hours | 24 hours (daily Vault backup) |
 | CPM | Active CPM lost | Activate the standby CPM | 4 hours (sessions unaffected; only rotations wait) | None (state is held in the Vault) |
-| PTA | Active PTA or primary site lost | Activate the DR PTA at the secondary site by runbook [CA, *to be validated*]; Splunk use cases continue meanwhile (R25); the failed node is rebuilt from automation | 4 hours. Rebuild: 2 business days | As PTA replication allows *(to be validated)*; otherwise 24 hours (daily configuration backup) |
+| PTA | Active PTA or primary site lost | Manual failover by runbook: power off the primary, run the promote script on the DR PTA, re-enter the Vault administrator credentials so that the PTA application user resynchronises, then point the Vault's syslog (`SyslogServerIP` in `dbparm.ini`) at the new primary and restart the Vault [CA ✓]. The Vault restart is a short, approved outage. Splunk use cases continue meanwhile (R25); the failed node is rebuilt from automation | 4 hours (including the approved Vault restart). Rebuild: 2 business days | Near zero for analytics data, which is replicated continuously [CA ✓]; configuration backed up daily |
 | Vault administration VM | VM or site lost | The other site's VM continues | Immediate. Rebuild: 1 business day | 24 hours (daily configuration backup) |
 | ServiceNow | Unavailable | Emergency path | Immediate, through the emergency path. ServiceNow itself: its own targets (Q42) | — |
 | Recording upload | Upload fails | Kept on the PSM disk, retried, and alerted | — | None while the 150 GB local disk lasts: about a day at full load |
@@ -874,7 +876,7 @@ checks that need its two sites and its Vault pair.
 | Vault DR failover (DR-02) | Failover of the production Vault to the DR Vault in an approved window; components reconnect; RTO and RPO recorded |
 | Backup recovery (DR-03) | Restore of the production Vault backup to an isolated recovery host in the classification (Q57), timed; configuration restore of each new role |
 | Integrations | ServiceNow, SIEM feeds, monitoring alerts and PKIPN work in production |
-| PTA disaster recovery | The DR PTA is activated, receives the Vault audit feed, raises a test detection, and is returned to standby |
+| PTA disaster recovery | The DR PTA is promoted, the Vault syslog is re-pointed (with the approved Vault restart), a test detection is raised, and the PTA pair is returned to its normal roles by failback; the elapsed time is recorded against the 4-hour RTO |
 
 After go-live, each wave passes wave acceptance checks: its platforms, accounts and target flows work for
 the wave's users before enforcement.
@@ -1191,7 +1193,7 @@ from either site to either site.
 | F9 | Z3 (PVWA), Z4a, Z4b, Z6 (CPM, PTA), Z9, both sites | Z5 (Vault and DR Vault), cross-site | TCP 1858 | Component | Vault protocol | Before G4 |
 | F10 | Z9 (Vault administration VMs), both sites | Z5 (Vault and DR Vault), cross-site | TCP 9022 (to be validated) | Vault administration VM | PARAgent remote administration | Before G4 |
 | F11 | Z5 (Vault) | Z5 (DR Vault), cross-site | TCP 1858 | Vault | Replication (existing) | Existing |
-| F12 | Z5 | Z6 (PTA) | TCP 6514 (syslog over TLS; TCP 514 only with a Security-approved exception) | Vault | Vault audit, including PSM/PSMP session activity, for analytics | Before G4 |
+| F12 | Z5 | Z6 (PTA) | TCP 6514 (syslog over TLS) if PTA's syslog listener supports TLS in 14.6 *(to be validated; PTA's default listener is TCP/UDP 514 [CA ✓])*; TCP 514 only with a Security-approved exception | Vault | Vault audit, including PSM/PSMP session activity, for analytics | Before G4 |
 | F13 | Z8 (domain controllers, or SIEM) | Z6 (PTA) | As decided at G1 (Q37) | Source | Domain controller events for analytics | Before G4 |
 | F14 | Z6 (PTA) | Z3 (PVWA) | TCP 443 (to be validated) | PTA | PTA alerts in PVWA | Before G4 |
 | F15 | Z4a, Z4b, Z6, Z9 | Z8 (AD) | TCP/UDP 53, TCP/UDP 88, TCP/UDP 389, TCP 464, TCP 636, TCP 445 | Component | Name resolution, Kerberos, DC locator and Group Policy, password change, LDAPS, AD Bridge | Before G4 |
@@ -1209,7 +1211,7 @@ from either site to either site.
 | F27 | Z1 (named monitoring group: auditors and CyberArk operators) to Z4a; Z2 (named CND monitoring group) to Z4b | Z4a, Z4b node addresses | TCP 3389 | Operator, through PVWA *Monitor* | Live monitoring connects to the node that runs the session, not the virtual server [CA] | Before G4 |
 | F28 | Z9 (Vault administration VMs) | Z3 (PVWA) | TCP 443 | Vault administration VM | PVWA administration | Before G4 |
 | F29 | Z3 (primary-site F5) | Z4a, Z4b at the secondary site | TCP 3389, 22 | F5 | **Only in the fallback without F5 DNS** (R29): the primary virtual servers also balance the secondary nodes | Only if Q52 shows F5 DNS is not available |
-| F30 | Z6 (active PTA) | Z6 (DR PTA), cross-site | PTA replication port *(to be validated)* | PTA | Keeps the DR PTA ready; the Vault audit feed (F12) is re-pointed to the DR PTA at activation *(to be validated)* | Before G4 |
+| F30 | Z6 (active PTA) | Z6 (DR PTA), cross-site | TCP 27017 (PTA database replication); TCP 22 (file synchronisation) [CA ✓] | PTA | Keeps the DR PTA synchronised. Both PTA servers have static IP addresses and run the same PTA version [CA ✓]; at failover the Vault's syslog destination (F12) is changed to the DR PTA | Before G4 |
 
 No user or session flow runs between Z4a and Z4b, or between Z6 and Z9. The only flow from Z4a to Z4b is
 F22, server administration by CyberArk administrators. No flow runs from Z1 or Z2 to Z5, Z6 or Z9, or,
@@ -1576,6 +1578,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.23 | 2026-12-01 | Storage: new design section and Table R7 (storage type, tier and protocol for the Vault and every component; no NFS, SMB or S3 for CyberArk components; object storage only for the recording archive); DEC-28, A20, Q59 |
 | 0.24 | 2026-12-01 | Phases defined once, each by its start and exit gate (Phase 2 testing and Phase 3 accreditation separated; Phase 5 per wave); workstream and flow tables expressed in gates; phase column removed from the work packages; Figure 12 relabelled |
 | 0.25 | 2026-12-07 | Smart-card login (PKIPN) explained, with Figure 7, revocation and MFA (DEC-29, A21, A22, Q60, R37); component resilience table (PVWA 2 per site; Vault administration VMs independent; PTA active and passive DR, DEC-05 revised); 3 DR PTA VMs added; figures 8–12 renumbered |
+| 0.26 | 2026-12-07 | PTA DR, PVWA load balancing and PKIPN configuration confirmed against CyberArk documentation ([CA ✓]): PTA manual failover with promote script, single secondary, replication on TCP 27017 and file sync on TCP 22, Vault syslog re-pointed with a Vault restart; PVWA sticky sessions; `pkipn` method, UPN logon name, `ValidatePKICertificate`, TLS 1.3 negotiation; revocation by IIS and Windows |
 
 ### Glossary
 
@@ -1693,6 +1696,13 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 - CyberArk Marketplace (connection components and CPM plugins) and the CyberArk documentation on the PSM
   Universal Connector, web applications for PSM, and the CPM plugin frameworks (Terminal Plugin Controller,
   .NET and web application plugins) [CA]: links confirmed by the CyberArk lead before G1
+- CyberArk documentation used to confirm the [CA ✓] facts (current PAM Self-Hosted documentation, read 2026-12-07):
+  - [PTA Disaster Recovery](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pta/disaster-recovery-installing-pta.htm)
+  - [PTA network requirements](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pta/pta-network-requirements.htm) and [PTA port usage](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pta/pta-port-usage-outgoing-fixed-ports.htm)
+  - [Configure the Vault to forward syslog messages to PTA](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pta/configuring-vault-forward-syslog-messages.htm)
+  - [PKI authentication (Personal Certificate) for the PVWA](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pas%20inst/pki-authentication-personal-certificate.htm)
+  - [Multiple PVWA installations](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pas%20inst/pvwa-install-multiple-pvwa-env.htm)
+  - [Version 14.6 what's new](https://docs.cyberark.com/pam-self-hosted/latest/en/content/release%20notes/rn-whatsnew14-6.htm) (PTA 14.6.0.18; PTA database and queue now run as the `ptadb` and `ptaq` services, which changes DR runbook commands; a security fix in the PTA DR setup)
 - CyberArk: [Integrating with SIEM applications](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pasimp/integrating-with-siem-applications.htm)
 - Microsoft lifecycle: [Windows Server 2019](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2019), [2022](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2022), [2025](https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2025)
 - Security Services PSD project kick-off notes, 9 November 2026 (internal; SIEM path CyberArk → Cribl → Splunk/DSOC)
