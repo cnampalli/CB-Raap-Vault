@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT v0.24 for stakeholder review. Becomes v1.0 when approved at G0 |
+| **Status** | DRAFT v0.25 for stakeholder review. Becomes v1.0 when approved at G0 |
 | **Date** | 2026-11-30 |
 | **Author** | CyberArk lead (name to be added before G0) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; PROTECTED non-production |
@@ -88,10 +88,10 @@ at G1.
 | At a glance | |
 |---|---|
 | Users | 540 privileged users (250 PROTECTED, 200 SECRET, 90 OFFICIAL) and 15 CND analysts |
-| New servers | 45 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 608 vCPU, 1,328 GB RAM, about 10.7 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault); local block storage only, with no NFS, SMB or S3 for CyberArk components ([Storage](#storage)) ([Appendix 1](#appendix-1--resource-summary)) |
+| New servers | 48 production VMs, up to 5 contingency PSM nodes, 6 non-production VMs: 632 vCPU, 1,424 GB RAM, about 12.2 TB disk in total, plus 24–134 TB a year of recording storage (Vault and DR Vault); local block storage only, with no NFS, SMB or S3 for CyberArk components ([Storage](#storage)) ([Appendix 1](#appendix-1--resource-summary)) |
 | Network | Ten security zones (Z4 split into consumer and CND), 2 sites per classification, 26 F5 virtual servers, 12 F5 DNS wide IPs, 29 flow groups (F29 only in the F5 DNS fallback) ([Appendix 2](#appendix-2--network-flows)) |
-| Effort | About **915–1,470 person-days** (accelerated) or 940–1,510 (standard), plus account onboarding and the custom integration allowance (WP37); CyberArk team 287–490 of these ([Workstream commitments](#workstream-commitments)) |
-| Duration | Wave 1 live about 7.5 months; all waves enforced about 12 months; acceptance about 13 months ([Figure 11](#delivery-plan)) |
+| Effort | About **918–1,475 person-days** (accelerated) or 943–1,515 (standard), plus account onboarding and the custom integration allowance (WP37); CyberArk team 290–495 of these ([Workstream commitments](#workstream-commitments)) |
+| Duration | Wave 1 live about 7.5 months; all waves enforced about 12 months; acceptance about 13 months ([Figure 12](#delivery-plan)) |
 | Funding requested at G0 | Envelope for Phases 0–1 (G0 to G2) and indicative BAU cost: provided by the project manager before G0 ([Costs](#costs)) |
 | Recovery targets | Vault: RTO 1 hour, RPO 15 minutes; session pools: under 5 minutes after a site loss ([Resilience and recovery](#resilience-and-recovery)) |
 | Ongoing run cost | About 2.7–4.8 FTE across teams ([Service operations](#service-operations)) |
@@ -180,6 +180,8 @@ vaulted and recorded, and the owner raises a concession.
 | A18 | Every privileged user works from a dedicated administration workstation (CND from CND workstations; other teams from their own), and only those workstation networks can reach PVWA and the PSM/PSMP entry points. | Confirmed by the sponsor; Network confirms the source ranges in the flow matrix (F1–F3) before G1 |
 | A19 | The PROTECTED non-production Vault has a DR peer, or one is provided, so that Vault failover is tested before the authority to operate. | Open (Q57). CyberArk lead, G1 |
 | A20 | The existing Vault, DR Vault and backup server storage is block storage that can grow by the recording volume (Table R7), and the backup server's local disk can hold a full Vault copy. | Open (Q59). DCE manager, G1 |
+| A21 | Non-production PKIPN testing uses testers' real cards: the non-production PVWA trusts the same issuing CAs, and each tester's UPN maps to a dedicated non-production directory account with test Safes only. | Agreed by the sponsor (2026-12-07); Identity lead provides the accounts before G2 |
+| A22 | The existing F5 virtual servers for PVWA pass TLS through without decrypting it (no client-SSL profile), so client certificates reach IIS. | Confirmed as existing by the sponsor; Network confirms the profile before G2, and it is tested in non-production |
 
 ### Dependencies
 
@@ -215,7 +217,7 @@ Each production classification has the same components.
 | Consumer PSM pool | 4 Windows Server 2022 nodes (+3 PROTECTED, +2 SECRET contingency) | 2 + 2 | Sessions to Windows, database and web targets |
 | Consumer PSMP pool | 4 RHEL 8 nodes | 2 + 2 | SSH sessions to Linux/Unix and network devices |
 | CND PSM and PSMP pools | 2 + 2 nodes | 1 + 1 each | Administration of CND-owned security and investigation tools by CND staff only, so that no one outside CND can alter investigation records (FR9) |
-| PTA | 1 (no HA, DEC-05) | Primary | Threat analytics and bypass detection |
+| PTA | 1 active + 1 passive DR (DEC-05) | 1 + 1 | Threat analytics and bypass detection |
 | Vault administration VM | 2 (DEC-07) | 1 + 1 | The only place from which the Vault and DR Vault are administered |
 | F5 load balancing | 4 virtual servers per site; 4 wide IPs | Both | Site selection and local load balancing (DEC-21) |
 | Existing, reused | Vault, DR Vault, 4 PVWA, 2 CPM, ServiceNow, Cribl, Splunk, AD, PKI | Both | Integrated, not rebuilt |
@@ -275,13 +277,25 @@ operation, and move to the DR Vault after a Vault failover.
 | Fallback | If F5 DNS is not available (Q52), a static DNS name points at the primary site, whose pool includes secondary nodes; site failover is a manual DNS change (R29). |
 | Consistency | Every node in a pool runs the same version [CA]; all PSMP nodes share one SSH host key; PSM certificates carry the wide-IP name. |
 
+**Component resilience.** Each component uses the resilience model that CyberArk supports for it and
+that industry practice expects for a Tier 0 platform.
+
+| Component | Model | Per classification | Reason |
+|---|---|---|---|
+| Vault and DR Vault (existing) | Active / passive | 1 + 1 | CyberArk's disaster-recovery replication [CA] |
+| PVWA (existing) | Active-active behind F5 at both sites | 2 per site | One node per site is not enough. Smart-card login, PSM *Connect*, PSMP ticket validation and PSMP MFA caching all go through PVWA, so each site needs N+1 for patching and node failure. Capacity is confirmed by Q36 |
+| CPM (existing) | Active / standby | 1 + 1 | One active CPM manages a given set of Safes [CA] |
+| PSM and PSMP | Active-active behind F5 at both sites | 4 + 2 each, half at each site | As designed above |
+| Vault administration VMs | Two independent hosts, both usable at any time | 1 per site | They hold no state, so they are not clustered and nothing fails over; if one is lost, administrators use the other (DEC-07) |
+| PTA | Active / passive | 1 active at the primary site + 1 passive DR at the secondary site | PTA does not run active-active [CA]. The DR PTA is activated by runbook when the primary is lost [CA, *to be validated against 14.6*] (DEC-05) |
+
 ### Sessions and access
 
 | Method | Ticket checked | In scope |
 |---|---|---|
 | PVWA *Connect*, then the native RDP client (Figure 5) | At PVWA | Yes (default) |
 | Native SSH through PSMP (Figure 6) | PSMP prompts; PVWA validates [CA] | Yes |
-| Break-glass *Retrieve* (Figure 8) | In the request | Break-glass accounts only |
+| Break-glass *Retrieve* (Figure 9) | In the request | Break-glass accounts only |
 | RDP straight to PSM; HTML5 Gateway | — | No |
 
 ![Figure 5 — RDP, database and web session](images/fig05-rdp-session.svg)
@@ -294,11 +308,57 @@ operation, and move to the DR Vault after a Vault failover.
 path fails its non-production test, the architecture forum chooses a fallback at G2
 ([Appendix 6](#appendix-6--options-considered)).*
 
+### Smart-card login (PKIPN)
+
+**What it means.** Every privileged user already holds a smart card, and it already works for logon in
+pre-production and production. PVWA smart-card login (the PKIPN authentication method) reuses that card
+to log in to PVWA: no CyberArk password exists or is typed. The card does not grant access on its own.
+A user reaches a classification's CyberArk only if that classification's directory holds an account with
+the same user principal name (UPN) as the certificate, and that account's groups give CyberArk access.
+The same card therefore works in every classification where the user is provisioned, and nowhere else.
+
+![Figure 7 — Smart-card login to PVWA (PKIPN)](images/fig07-pkipn-login.svg)
+
+*Figure 7 — Smart-card login to PVWA (PKIPN), in one classification. The steps are the same in each
+classification, against that classification's PVWA, revocation service and directory.*
+
+| Requirement | Design |
+|---|---|
+| Certificate | The card certificate carries the user's UPN in the subject alternative name (*Principal Name*), and the smart-card logon and client authentication uses [CA]. |
+| Trust | Each PVWA node trusts only the CAs that issue smart-card certificates (root in *Trusted Root*, issuing CA in *Intermediate*), and no other CA for client login (KD8). |
+| Revocation | Each PVWA node checks every login against OCSP, falling back to the CRL, through the proxy (F8, D16); in SECRET, against the internal CRL distribution point. Each classification uses its own reachable revocation service; no flow crosses classifications. |
+| Load balancer | The existing F5 virtual servers for PVWA pass the TLS connection through without decrypting it, so the client certificate reaches IIS (A22). Source-address persistence; the health monitor checks the PVWA logon page. |
+| Directory | The UPN is unique in each classification's directory and matches the certificate exactly. The Vault finds the LDAP user by UPN (*PVWA Certificate Authentication (PKIPN) Guide*). |
+| Mapping strength | UPN mapping now; strong certificate mapping is tracked as a concession ([Debt and concessions](#debt-and-concessions)). |
+| Outside PKIPN | PSMP users cannot use the card in an SSH client; they use PVWA MFA caching, a short-lived SSH key issued after smart-card login (A6). Internal emergency users log in without the card (DEC-23). |
+
+**Revocation is fail-closed.** If a PVWA node can reach neither the OCSP responder nor a CRL that is
+still valid in its cache, every smart-card login on that node fails. The design therefore uses OCSP with
+CRL fallback, confirms each CA's CRL publication interval and cache lifetime (Q60), monitors CRL
+freshness and OCSP reachability so that an alert is raised well before a cached CRL expires, and keeps
+the internal emergency users (DEC-23) for a revocation outage (R37).
+
+**Multi-factor authentication.** A smart-card login is two factors: the card, whose private key is
+generated on the card and cannot be exported (something the user has), and the PIN, which the card
+requires before it uses the key (something the user knows). The card checks the PIN; PVWA never sees it.
+PVWA sees proof that the private key was used during the TLS handshake. It counts as phishing-resistant
+multi-factor authentication (DEC-29) only when three conditions hold, which the Identity and PKI leads
+confirm (Q60) and the non-production tests prove (KD8):
+- certificates are issued only to hardware cards, under a certificate template or issuance policy that
+  forbids software keys;
+- the card requires the PIN to use the key, and locks after a small number of wrong PINs;
+- PVWA trusts only the smart-card issuing CAs, so a certificate held in software is refused.
+
+**In non-production.** Testers use their real cards. The non-production PVWA trusts the same issuing
+CAs, and each tester's UPN maps to a dedicated non-production directory account with access to test
+Safes only (A21). This proves the real certificate chain, the revocation path and the PIN behaviour
+before the authority to operate.
+
 ### Ticketing
 
-![Figure 7 — Ticket decision](images/fig07-ticket-decision.svg)
+![Figure 8 — Ticket decision](images/fig08-ticket-decision.svg)
 
-*Figure 7 — Ticket decision.*
+*Figure 8 — Ticket decision.*
 
 | Item | Design |
 |---|---|
@@ -326,9 +386,9 @@ path fails its non-production test, the architecture forum chooses a fallback at
 | Segregation of duties | Administrators work only through PSM to the Vault administration VMs, cannot delete recordings or audit. Security reviews a monthly sample of administrator sessions, of a size the Security lead sets at G1 (R26). CyberArk administrators are not members of CND Safes; any change to CND Safe membership needs CND dual-control approval and alerts CND and DSOC (insider-threat control for investigation records). |
 | Session policy | 12-hour maximum; 60-minute idle disconnect; clipboard off except approved platforms; no drive, printer or USB redirection; file transfer only by each platform's logged method; NLA and TLS to targets; up to 4 sessions per user; video for PSM, keystrokes for SSH. Security approves at G1 (DEC-14). |
 
-![Figure 8 — Break-glass check-out and check-in](images/fig08-break-glass.svg)
+![Figure 9 — Break-glass check-out and check-in](images/fig09-break-glass.svg)
 
-*Figure 8 — Break-glass check-out and check-in.*
+*Figure 9 — Break-glass check-out and check-in.*
 
 ### Break-glass tiering and platform outages
 
@@ -339,9 +399,9 @@ the credentials needed to fix AD would be inside CyberArk. The tiering model bre
 break-glass credential goes into one of three tiers, and each tier has a home and a recovery path that
 do not depend on the system that has failed (DEC-22, KD13, KD33).
 
-![Figure 9 — Break-glass tiers and outage paths](images/fig09-break-glass-tiers.svg)
+![Figure 10 — Break-glass tiers and outage paths](images/fig10-break-glass-tiers.svg)
 
-*Figure 9 — Break-glass tiers and what each tier does in each outage.*
+*Figure 10 — Break-glass tiers and what each tier does in each outage.*
 
 | Tier | Rule for membership | Where it is held | Rotation |
 |---|---|---|---|
@@ -359,7 +419,7 @@ and Tier 2 credentials with *Retrieve*, because PSM and PSMP depend on AD.
 | Outage | Effect | Path |
 |---|---|---|
 | ServiceNow | No ticket validation | Emergency path ([Ticketing](#ticketing)) |
-| PSM or PSMP pools | No sessions | Break-glass check-out with *Retrieve* (Figure 8), under the outage runbook (R23) |
+| PSM or PSMP pools | No sessions | Break-glass check-out with *Retrieve* (Figure 9), under the outage runbook (R23) |
 | Active Directory (including AD-integrated DNS) | LDAP and PKIPN users cannot log in; PSM logon (domain PSMConnect) and PSMP (AD Bridge) fail; CPM cannot rotate domain accounts. The Vault keeps running, and no password changes. | Tier 0 envelopes recover AD (DSRM, consoles, emergency domain admin). Internal emergency users retrieve Tier 1 credentials. Runbooks use IP addresses. (R30) |
 | Primary Vault | — | Failover to the DR Vault (existing procedure) |
 | Vault and DR Vault | No credential can be retrieved | Tier 0 envelopes rebuild the Vault; Tier 1 escrow keeps critical services running (R13) |
@@ -401,9 +461,9 @@ KD5.
 |---|---|
 | Recordings | Uploaded to recording Safes and replicated to the DR Vault. Retention is set by the records authority (D13); until then, no purge. Only the Auditor role retrieves recordings, and every retrieval is audited; requests are met within 5 business days. Purge at end of retention, a disposal register, and legal hold. Held at the classification and caveats of the session. If storage runs short, recordings go to an archive that Records management and Security name (Q44). A privacy impact assessment and workforce notice come before Wave 1 (KD18, KD34). |
 | Logging | Vault audit (syslog via XSL), PSM/PSMP, PVWA, CPM, PTA, F5, ServiceNow validation and operating system logs go through Cribl to Splunk over TLS. DSOC triages the use cases. |
-| Use cases (minimum) | Emergency path used; break-glass check-out; *Retrieve* outside break-glass; direct logon to an onboarded target from a non-PSM source; PTA high-risk alert; repeated failed authentication; CPM failure; recording upload failure; PSM/PSMP or PTA down; out-of-hours session; dormant account use; Safe permission change; change to a privileged AD group; privileged logon by a personal account; Vault administration session. Tested in non-production before G3; core set live before Wave 1; full set before the first enforcement. |
+| Use cases (minimum) | Spike in smart-card login failures from revocation checks; Emergency path used; break-glass check-out; *Retrieve* outside break-glass; direct logon to an onboarded target from a non-PSM source; PTA high-risk alert; repeated failed authentication; CPM failure; recording upload failure; PSM/PSMP or PTA down; out-of-hours session; dormant account use; Safe permission change; change to a privileged AD group; privileged logon by a personal account; Vault administration session. Tested in non-production before G3; core set live before Wave 1; full set before the first enforcement. |
 | PTA | Vault audit (including session activity) and domain controller events (source decided at G1, Q37). Alert-only at first; each automatic response needs Security approval after 4 weeks of tuning. While PTA is down, the Splunk use cases continue (R25). |
-| Monitoring | Service health, sessions per node (alert at 42), disk, certificates (60 days before expiry), F5 drain, Vault replication lag (alert above 15 minutes) and daily backup success. |
+| Monitoring | Service health, sessions per node (alert at 42), disk, certificates (60 days before expiry), F5 drain, Vault replication lag (alert above 15 minutes), CRL freshness and OCSP reachability from each PVWA node (alert well before a cached CRL expires), and daily backup success. |
 
 ### Capacity
 
@@ -451,7 +511,7 @@ fixed, or the steering group approves a revised target.
 | Vault | Primary Vault lost | Failover to the DR Vault; every component holds both addresses and reconnects (DR-02) | 1 hour | 15 minutes for credentials and audit; 1 hour for recordings. Replication lag is monitored, and alerts above these values |
 | Vault and DR Vault | Both lost or corrupted | Rebuild from the Vault backup, using Tier 0 envelopes. Tier 1 escrow keeps critical services running meanwhile | 24 hours | 24 hours (daily Vault backup) |
 | CPM | Active CPM lost | Activate the standby CPM | 4 hours (sessions unaffected; only rotations wait) | None (state is held in the Vault) |
-| PTA | Server lost | Rebuild from automation and backup; Splunk use cases continue meanwhile (R25) | 2 business days | 24 hours (daily configuration backup) |
+| PTA | Active PTA or primary site lost | Activate the DR PTA at the secondary site by runbook [CA, *to be validated*]; Splunk use cases continue meanwhile (R25); the failed node is rebuilt from automation | 4 hours. Rebuild: 2 business days | As PTA replication allows *(to be validated)*; otherwise 24 hours (daily configuration backup) |
 | Vault administration VM | VM or site lost | The other site's VM continues | Immediate. Rebuild: 1 business day | 24 hours (daily configuration backup) |
 | ServiceNow | Unavailable | Emergency path | Immediate, through the emergency path. ServiceNow itself: its own targets (Q42) | — |
 | Recording upload | Upload fails | Kept on the PSM disk, retried, and alerted | — | None while the 150 GB local disk lasts: about a day at full load |
@@ -498,9 +558,9 @@ upgrades, patches, connector changes and PTA tuning (DEC-17). It holds test data
 the production PAM zones, and runs the same versions and automation as production, upgraded at least 2
 weeks earlier.
 
-![Figure 10 — Non-production placement](images/fig10-non-production.svg)
+![Figure 11 — Non-production placement](images/fig11-non-production.svg)
 
-*Figure 10 — Non-production placement (PROTECTED). The flows NP1–NP15 are in
+*Figure 11 — Non-production placement (PROTECTED). The flows NP1–NP15 are in
 [Appendix 2](#appendix-2--network-flows).*
 
 ### Versions and lifecycle
@@ -524,7 +584,7 @@ decisions and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-02 | ServiceNow in each classification; PSMP users enter the ticket at PSMP and PVWA validates it. | Agreed; endorsed at G1 |
 | DEC-03 | PSM on Windows Server 2022, built new. | Agreed; endorsed at G1 |
 | DEC-04 | OFFICIAL in scope like the others; CND pools in all three. | Agreed; endorsed at G1 |
-| DEC-05 | PTA mandatory, one per classification, no HA. | Agreed; endorsed at G1 |
+| DEC-05 | PTA mandatory: one active PTA at the primary site and a passive DR PTA at the secondary site in each classification. | Revised by the sponsor (2026-12-07); endorsed at G1 |
 | DEC-06 | HTML5 Gateway not included. | Agreed; endorsed at G1 |
 | DEC-07 | Two Vault administration VMs per classification, one per site. | Agreed; endorsed at G1 |
 | DEC-08 | Ticket validation logic lives in ServiceNow. | Agreed; endorsed at G1 |
@@ -547,6 +607,7 @@ decisions and the full history are in [Appendix 7](#appendix-7--decision-trail).
 | DEC-26 | The consumer PSM/PSMP pools also serve Tier 0 targets and are governed as Tier 0 assets; no separate Tier 0 pool. | Agreed (2026-11-30); endorsed by the Security lead at G1 |
 | DEC-27 | Non-production first: production is built only after the LLD is approved, every test is complete in non-production with a test summary report, and the authority to operate is issued. PROTECTED non-production evidence supports all three authorities to operate; a PVT passes before Wave 1. | Agreed (2026-11-30); endorsed by the accreditation authorities at G4 |
 | DEC-28 | Local block storage only for every CyberArk component; network file or object storage only outside CyberArk (backup target, recording archive, software staging). | Proposed; architecture forum, G1 |
+| DEC-29 | PVWA smart-card login (PKIPN) is the phishing-resistant multi-factor authentication for privileged users, subject to hardware-only certificate issuance, a PIN with lockout, and PVWA trusting only the smart-card issuing CAs. | Proposed; Security lead, G1 |
 
 ---
 
@@ -593,12 +654,12 @@ packages that produce them are in [Appendix 4](#appendix-4--work-packages-and-ra
 | KD6 | Test strategy and plans (Attachment G), covering the non-production campaign and the PVT | Test lead | Security lead, Service Operations | G2 | Signed; every test area planned, with entry and exit criteria |
 | **Non-production build, configuration and integration (G1–G3)** | | | | | |
 | KD7 | Non-production environment (PROTECTED): PSM and PSMP (production specification), PTA, Vault administration VM, F5 virtual servers, RD Licensing | CyberArk lead | Test lead | G2 | Built from Ansible to the approved LLD; licensing diagnostic clean; smoke test passes; ready for formal testing |
-| KD8 | Known PKI defects fixed (sub-CA removed from Trusted Root by GPO; PVWA revocation check re-enabled; `ClientAuthTrustMode` workaround removed), and PKIPN configured in non-production | Identity lead (CyberArk lead for PVWA) | Security lead | G2 (configured); G3 (tested) | No sub-CA in Trusted Root; revocation on; smart-card login works in non-production for every issuing CA without the workaround; revoked certificate refused |
+| KD8 | Known PKI defects fixed (sub-CA removed from Trusted Root by GPO; PVWA revocation check re-enabled; `ClientAuthTrustMode` workaround removed), and PKIPN configured in non-production | Identity lead (CyberArk lead for PVWA) | Security lead | G2 (configured); G3 (tested) | No sub-CA in Trusted Root; revocation on; smart-card login works in non-production for every issuing CA without the workaround; revoked certificate refused; PIN prompt and wrong-PIN lockout shown; a software-held certificate refused; revocation by OCSP and by CRL fallback proven |
 | KD9 | ServiceNow ticketing integration in non-production: validation logic, eligibility flag, requester match, emergency path, PSMP ticket path | ServiceNow service owner | ITSM process owner, test lead | G2 (configured); G3 (tested) | Every ticketing test passes in non-production, including ServiceNow down or slow and the emergency path allowed and denied |
 | KD10 | SIEM integration and DSOC use cases in non-production (Splunk test index) | SIEM lead | DSOC manager | G2 (configured); G3 (tested) | Every use case in the catalogue fires and is triaged |
 | KD11 | Monitoring and alerting in non-production | Monitoring and Control lead | Service Operations | G2 (configured); G3 (tested) | Each alert reaches its support group |
 | KD12 | Platforms, Safes, roles, CPM policies and connection components in non-production | CyberArk lead | Architecture forum (model); test lead | G2 (model); G3 (tested) | Built to Attachment F; its baseline test matrix (every platform × connection component × CPM action × role) passes; the tested configuration is tagged as the production baseline |
-| KD13 | Break-glass procedures in non-production: check-out procedure for a PSM/PSMP outage, internal emergency users, tier register design, outage runbooks for "AD down" and "CyberArk down" (Figure 9) | CyberArk lead | Security lead | G2 (configured); G3 (tested) | Check-out, use and check-in with rotation, and both outage scenarios, completed in non-production; timings recorded |
+| KD13 | Break-glass procedures in non-production: check-out procedure for a PSM/PSMP outage, internal emergency users, tier register design, outage runbooks for "AD down" and "CyberArk down" (Figure 10) | CyberArk lead | Security lead | G2 (configured); G3 (tested) | Check-out, use and check-in with rotation, and both outage scenarios, completed in non-production; timings recorded |
 | KD14 | Recording lifecycle procedure | CyberArk lead | Records management | G3 | Retrieval, purge and legal hold tested in non-production; procedure approved |
 | **Non-production testing and accreditation (G3–G4)** | | | | | |
 | KD15 | Test evidence from the non-production campaign | Test lead | Security lead | G3 | Every test case has a recorded result and filed evidence, covering KD7–KD14 |
@@ -611,7 +672,7 @@ packages that produce them are in [Appendix 4](#appendix-4--work-packages-and-ra
 | KD21 | 36 production PSM/PSMP nodes, with RD Licensing and CALs | CyberArk lead | Test lead | Wave 1 G5 | Built from the same automation and versions as the tested non-production environment; licensing diagnostic clean; no critical or high hardening finding; one version per pool |
 | KD22 | Production F5 load balancing: 26 virtual servers, 12 wide IPs | Network manager | Test lead | Wave 1 G5 | Configured as tested in non-production; HA-03 (site loss) passes in the PVT |
 | KD23 | Vault administration VMs at both sites | CyberArk lead | Security lead | Wave 1 G5 | Administration only from these VMs |
-| KD24 | PTA in each production classification | CyberArk lead | Security lead | Wave 1 G5 | Configured as tested; a test detection fires and alerts in the PVT |
+| KD24 | PTA in each production classification, active and DR | CyberArk lead | Security lead | Wave 1 G5 | Configured as tested; a test detection fires and alerts in the PVT; the DR PTA is activated and returned in the PVT |
 | KD25 | ServiceNow ticketing integration in production | ServiceNow service owner | ITSM process owner, test lead | Wave 1 G5 | Configured as tested in non-production; a ticketed session and an emergency-path session succeed in the PVT smoke test |
 | KD26 | SIEM feeds and DSOC use cases in production | SIEM lead | DSOC manager | Wave 1 G5 (core); first G6 (all) | Every source reaches Splunk; each use case is enabled from the tested catalogue |
 | KD27 | Monitoring and alerting in production | Monitoring and Control lead | Service Operations | Wave 1 G5 | Each alert reaches its support group |
@@ -666,8 +727,8 @@ person-days for all three classifications and non-production, summed from the wo
 
 | Team | Commits to | Needs (from, by) | Effort (d) | Active between gates | Lead signature |
 |---|---|---|---|---|---|
-| CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 287–490 accelerated; 299–516 standard; plus onboarding and custom integration (WP37) | All | |
-| Data Centre Engineering | Up to 56 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | G0–G2 | |
+| CyberArk team | Design; build and configuration; non-production; PKIPN; break-glass tiering; onboarding; runbooks; handover; inputs to every team | Answers to the open questions | 290–495 accelerated; 302–521 standard; plus onboarding and custom integration (WP37) | All | |
+| Data Centre Engineering | Up to 59 VMs across both sites; Vault storage growth; backup policy | Build sheet (CyberArk, G1) | 35–60 | G0–G2 | |
 | Network | IPs, DNS, F5 (26 virtual servers, 12 wide IPs), component and target flows, bypass blocks, jump host retirement, CRL proxy access | Flow requirements (CyberArk, G1; each wave −4 weeks) | 70–119 | G1 to the last G6 | |
 | Windows Platform | Windows Server 2022 SOE with the RDSH role; patching with drain | PSM OS requirements (Phase 0) | 14–28 | G0–G2 | |
 | Linux Platform | RHEL 8 SOE confirmation; `sshd` restrictions on targets; RHEL 9 uplift plan | OS requirements; target lists | 9–18 | G0–G2; each G6 | |
@@ -686,7 +747,7 @@ person-days for all three classifications and non-production, summed from the wo
 | Backup | Configuration backup of the new servers | Backup scope (G2) | 3–6 | G1–G5 | |
 | Consuming teams (6–10) and CND | Inventories, account owners, dependency checks, UAT, change windows | Templates (Phase 0); wave plan (G1) | 5–9 per team (30–90); CND 5–9 | G0–G1; each wave | |
 | Project management | Gates, registers, CAB submissions, reporting, closure | All teams | About 190 accelerated; 198 standard | All | |
-| **Total** | | | **About 915–1,470 accelerated; 940–1,510 standard**, plus onboarding (about 115 or 215 at the example volume) and the custom integration allowance (about 25–100, WP37) | | |
+| **Total** | | | **About 918–1,475 accelerated; 943–1,515 standard**, plus onboarding (about 115 or 215 at the example volume) and the custom integration allowance (about 25–100, WP37) | | |
 
 ---
 
@@ -733,9 +794,9 @@ classifications are built together after G4. Wave 1 is the first production wave
 on the tested, accredited and verified platform. It proves operational readiness (support, training,
 hypercare and real usage), not the design, which non-production has already proven.
 
-![Figure 11 — Delivery schedule](images/fig11-delivery-schedule.svg)
+![Figure 12 — Delivery schedule](images/fig12-delivery-schedule.svg)
 
-*Figure 11 — Delivery schedule (accelerated plan, illustrative start date). G4 follows G3 by the 4-week
+*Figure 12 — Delivery schedule (accelerated plan, illustrative start date). G4 follows G3 by the 4-week
 accreditation lead time (Q45). No CyberArk software is installed in production before G4.*
 
 **Phases.** A phase is the period between two gates. This table is the only definition of the phases;
@@ -797,7 +858,7 @@ checks that need its two sites and its Vault pair.
 | Smoke test | Smart-card login; an RDP and an SSH session with a valid ticket; the session recorded and the recording retrieved |
 | Functional | Every connector against every target type |
 | Ticketing | Every eligible type; wrong state, window, requester; ServiceNow down or slow; emergency path allowed and denied; PSMP entry |
-| Security | Bypass attempts against test targets; *Retrieve* denied; hardening; AppLocker breakout; RBAC; CND isolation; penetration test (KD16) |
+| Security | Bypass attempts against test targets; *Retrieve* denied; hardening; AppLocker breakout; RBAC; CND isolation; smart-card login (PIN, lockout, software certificate refused, revoked certificate refused, OCSP outage with CRL fallback, user without an account refused); penetration test (KD16) |
 | High availability | Node loss, drain, recording continuity and F5 failover within a site (HA-01, HA-02, HA-04, HA-05) |
 | Vault failover and recovery | Failover to the non-production DR Vault and back, with every component reconnecting (A19); node rebuild from automation (DR-01). Times are measured against the RTO and RPO targets |
 | Performance | One production-specification PSM node at the design limit (42 sessions) and the ceiling (60); launch time; upload throughput; PSMP sizing |
@@ -813,6 +874,7 @@ checks that need its two sites and its Vault pair.
 | Vault DR failover (DR-02) | Failover of the production Vault to the DR Vault in an approved window; components reconnect; RTO and RPO recorded |
 | Backup recovery (DR-03) | Restore of the production Vault backup to an isolated recovery host in the classification (Q57), timed; configuration restore of each new role |
 | Integrations | ServiceNow, SIEM feeds, monitoring alerts and PKIPN work in production |
+| PTA disaster recovery | The DR PTA is activated, receives the Vault audit feed, raises a test detection, and is returned to standby |
 
 After go-live, each wave passes wave acceptance checks: its platforms, accounts and target flows work for
 the wave's users before enforcement.
@@ -829,9 +891,9 @@ every medium defect owned and dated; the test summary report issued (KD17). Defe
 |---|---|---|
 | Design | High | New tiers in three classifications and non-production; two architecture gates |
 | Testing | High | Every connector and target type, ticketing, HA, DR, security and performance, all in non-production before the authority to operate; a PVT in each classification |
-| Deployment | High | 51 VMs plus up to 5 contingency, CDS transfers, PKIPN, onboarding waves, enforcement |
+| Deployment | High | 54 VMs plus up to 5 contingency, CDS transfers, PKIPN, onboarding waves, enforcement |
 | Production | High | 540 users change how they work; rotation can break hard-coded passwords |
-| Service operations | Medium–High | 51 more servers (up to 56); upgrades; RHEL 9 uplift |
+| Service operations | Medium–High | 54 more servers (up to 59); upgrades; RHEL 9 uplift |
 | Documentation | Medium–High | 45 key deliverables and 7 attachments |
 
 ### People and ways of working
@@ -895,7 +957,6 @@ of no more than 12 months. Security approves them, and they are reviewed every q
 | Current PVWA login for a classification's first wave, only if PKIPN is late | CyberArk lead | Conditional (R28) |
 | Credentials that applications cannot rotate | Consuming-team lead | Raised during onboarding (R12) |
 | Retention not yet set | Records management | No purge until set (D13) |
-| PTA without HA | Security | Accepted (DEC-05), compensated by Splunk (R25) |
 
 The CyberArk architect updates the HLD, LLD and security documentation (G1, G2). Network updates its
 diagrams after each enforcement, Windows and Linux Platform update the SOE standards (G2), and Security
@@ -933,7 +994,7 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R22 | ServiceNow service tier too low for a hard dependency | M | H | Tier review before G1 (Q42); emergency path | ServiceNow service owner |
 | R23 | Total pool outage overwhelms break-glass | L | H | Two sites; outage runbook approved before G5 | CyberArk lead |
 | R24 | Recording raises privacy concerns | M | M | Privacy assessment and notice before Wave 1; audited access | Security lead |
-| R25 | Detection gap while PTA is down | M | M | Splunk use cases continue; 2-day rebuild | Security lead |
+| R25 | Detection gap while PTA is down | M | M | Passive DR PTA activated by runbook within 4 hours; Splunk use cases continue meanwhile | Security lead |
 | R26 | Limited oversight of CyberArk administrators | M | H | Recorded admin sessions; alerts; monthly review | Security lead |
 | R27 | Scripts and agents break at rotation or enforcement | H | M | Found by WP29; not rotated until moved or conceded | Consuming-team lead |
 | R28 | PKIPN not ready for a classification's first wave | M | H | Started in Phase 1; tested in non-production; concession fallback | CyberArk lead |
@@ -945,6 +1006,7 @@ Likelihood (L) and impact (I): H high, M medium, L low. Each risk has one accoun
 | R34 | The production build differs from the tested, accredited design | M | H | Same Ansible code and versions as non-production; PVT with a configuration compliance scan against the LLD; deviations go back through design change control | CyberArk lead |
 | R35 | Custom connectors or CPM plugins become unsupportable, or break at an upgrade | M | M | Marketplace and configuration first; engineering standards and security review (Attachment H); regression of every custom item at each upgrade; a named owner for each | CyberArk lead |
 | R36 | An application client is not licensed for multi-user Remote Desktop Session Host servers, so it cannot run on PSM | M | H | Intake question in Attachment H; Procurement confirms client licensing before G2; concession path if not resolvable | Procurement |
+| R37 | The OCSP responder and CRL are both unavailable to PVWA, so every smart-card login fails (revocation checking is fail-closed) | L | H | OCSP with CRL fallback; CRL publication and cache lifetime confirmed (Q60); CRL freshness and OCSP reachability monitored; internal emergency users (DEC-23) | Identity lead |
 
 ---
 
@@ -956,11 +1018,11 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 | Item | Quantity | Amount |
 |---|---|---|
 | Funding source and CyberArk entitlement (PSM, PSMP, PTA, non-production) | — | TBC (Q14) |
-| VMs: production, non-production, contingency | 45, 6, up to 5 | TBC |
+| VMs: production, non-production, contingency | 48, 6, up to 5 | TBC |
 | Vault and DR Vault storage for recordings (block, performance tier) | 12–67 TB a year for each copy | TBC |
 | Recording archive (object storage, Q44) | Sized by the retention period (D13) | TBC |
 | RDS CALs and Windows Server CALs | About 655 each | TBC |
-| Windows Server and RHEL licences | 32 Windows VMs (456 cores if per VM); 24 RHEL | TBC |
+| Windows Server and RHEL licences | 32 Windows VMs (456 cores if per VM); 27 RHEL | TBC |
 | F5 virtual servers and the F5 DNS module | 26; 3 modules (Q52) | TBC |
 | Splunk ingest, Cribl capacity, Ansible platform | Estimated by SIEM and DevSecOps before G2 | TBC |
 | RD Licensing servers; extra PVWA or CPM nodes | 0–3; 0–9 (decided at G1) | TBC |
@@ -990,6 +1052,7 @@ before G2, from chargeback rates and quotes. Quantities are in [Appendix 1](#app
 | Q57 | Non-production DR Vault for the failover test (A19); isolated recovery host for production backup restores | CyberArk lead | G1 |
 | Q58 | Access to the CyberArk Marketplace from the classified networks, and CyberArk's support position on custom connectors and plugins | CyberArk lead | G1 |
 | Q59 | Storage platform behind the existing Vault, DR Vault and backup server (local, SAN or vSAN; tier), and its growth headroom | DCE manager | G1 |
+| Q60 | Smart-card facts for each classification: certificates issued only to hardware cards (template or issuance policy); PIN policy, lockout and middleware PIN caching; CRL publication interval, cache lifetime and OCSP availability | Identity lead, with the PKI lead | G1 |
 | Q56 | Time-bound access mechanism: AD time-limited group membership (needs the AD Privileged Access Management feature) or vaulted accounts only | Identity lead | G1 |
 | Q40 | Native emergency ticket bypass in 14.6; PSMP emergency path | CyberArk lead (non-production test) | G2 |
 | Q44 | Archive system for recordings (recommended: on-premises S3-compatible object storage with object lock) | Records management lead | G2 |
@@ -1028,9 +1091,9 @@ record of what is built. Totals are calculated from Tables R1 and R2.
 | Consumer PSMP | 2 | 2 | 4 | 12 | 2 |
 | CND PSM | 1 | 1 | 2 | 6 | — |
 | CND PSMP | 1 | 1 | 2 | 6 | — |
-| PTA | 1 | — | 1 | 3 | 1 |
+| PTA (active; DR) | 1 | 1 | 2 | 6 | 1 |
 | Vault administration VM | 1 | 1 | 2 | 6 | 1 |
-| **Firm total** | **8** | **7** | **15** | **45** | **6** |
+| **Firm total** | **8** | **8** | **16** | **48** | **6** |
 | Contingency PSM, built only when triggered | PROTECTED 2, SECRET 1 | PROTECTED 1, SECRET 1 | PROTECTED 3, SECRET 2, OFFICIAL 0 | 5 | — |
 | Possible additions decided before G1 | RD Licensing server: 0–1 per classification (Q38); PVWA or CPM nodes: 0–3 per classification (Q36) | | | Up to 3 + up to 9 | — |
 
@@ -1038,11 +1101,11 @@ record of what is built. Totals are calculated from Tables R1 and R2.
 
 | Group | VMs | vCPU | RAM (GB) | OS disk (GB) | SSD data disk (GB) | Other data disk (GB) | Total VM disk (GB) |
 |---|---|---|---|---|---|---|---|
-| Each production classification | 15 | 160 | 352 | 1,140 | 900 | 760 | 2,800 |
-| Production, 3 classifications | 45 | 480 | 1,056 | 3,420 | 2,700 | 2,280 | 8,400 |
+| Each production classification | 16 | 168 | 384 | 1,240 | 900 | 1,160 | 3,300 |
+| Production, 3 classifications | 48 | 504 | 1,152 | 3,720 | 2,700 | 3,480 | 9,900 |
 | Contingency PSM (if triggered) | 5 | 80 | 160 | 500 | 750 | — | 1,250 |
 | Non-production | 6 | 48 | 112 | 480 | 300 | 280 | 1,060 |
-| **Grand total** | **56** | **608** | **1,328** | **4,400** | **3,750** | **2,560** | **10,710 (≈ 10.7 TB)** |
+| **Grand total** | **59** | **632** | **1,424** | **4,700** | **3,750** | **3,760** | **12,210 (≈ 12.2 TB)** |
 
 | Recording storage (in addition to VM disk) | Per year, example one-year retention | Owner |
 |---|---|---|
@@ -1068,17 +1131,17 @@ record of what is built. Totals are calculated from Tables R1 and R2.
 
 | Item | Each production classification | Production (3) | Contingency | Non-production | Total |
 |---|---|---|---|---|---|
-| NICs (one per VM) | 15 | 45 | 5 | 6 | **56** |
-| IP addresses for VMs | 15 | 45 | 5 | 6 | **56** |
+| NICs (one per VM) | 16 | 48 | 5 | 6 | **59** |
+| IP addresses for VMs | 16 | 48 | 5 | 6 | **59** |
 | F5 LTM virtual servers (one IP each): 4 services × 2 sites | 8 | 24 | — | 2 (single site) | **26** |
-| **Total new IP addresses** | 23 | 69 | 5 | 8 | **82** |
+| **Total new IP addresses** | 24 | 72 | 5 | 8 | **85** |
 | F5 DNS wide IPs (`psm`, `psmp`, `psm-cnd`, `psmp-cnd`) | 4 | 12 | — | — (plain DNS records) | **12** |
-| DNS A records: VMs | 15 | 45 | 5 | 6 | 56 |
+| DNS A records: VMs | 16 | 48 | 5 | 6 | 59 |
 | DNS A records: virtual servers | 8 | 24 | — | 2 | 26 |
 | DNS service names: F5 DNS wide IPs (non-production uses its virtual server records) | 4 | 12 | — | — | 12 |
 | DNS delegation records: the wide-IP subdomain delegated to the F5 DNS listener at each site | 2 | 6 | — | — | 6 |
-| **Total DNS records** | 29 | 87 | 5 | 8 | **100** |
-| Firewall flow groups | F1–F22, F27, F28 once; F23–F26 for each wave; F29 only in the F5 DNS fallback | | | NP1–NP15 | — |
+| **Total DNS records** | 30 | 90 | 5 | 8 | **103** |
+| Firewall flow groups | F1–F22, F27, F28 once; F23–F26 for each wave; F29 only in the F5 DNS fallback; F30 for PTA DR | | | NP1–NP15 | — |
 | Inter-site replication bandwidth (Vault to DR Vault) | — | 3–17 Mbit/s average, all classifications | — | — | Network confirms before G2 |
 
 F5 self IP addresses, SNAT addresses, the F5 high-availability network, the F5 DNS listener addresses and
@@ -1089,9 +1152,9 @@ management addresses belong to Network and are not counted here.
 | Certificate | Production | Contingency | Non-production | Total | Issued by |
 |---|---|---|---|---|---|
 | PSM RDP (node name, plus the wide-IP name in production or the virtual server name in non-production, in the subject alternative names) | 18 | 5 | 2 | 25 | Internal CA |
-| PTA | 3 | — | 1 | 4 | Internal CA |
-| Syslog TLS (one per new server sending logs to Cribl; existing Vault, PVWA and CPM keep their current log transport) | 45 | 5 | 6 | 56 | Internal CA |
-| **Total new certificates** | 66 | 10 | 9 | **85** | |
+| PTA (active and DR) | 6 | — | 1 | 7 | Internal CA |
+| Syslog TLS (one per new server sending logs to Cribl; existing Vault, PVWA and CPM keep their current log transport) | 48 | 5 | 6 | 59 | Internal CA |
+| **Total new certificates** | 72 | 10 | 9 | **91** | |
 | PVWA (PKIPN) | Existing PVWA certificates are kept; PKIPN adds the issuing CAs' certificates to the PVWA trust stores (WP33) | | | | — |
 
 **Table R6 — Licence quantities** (amounts are in [Costs](#costs))
@@ -1100,7 +1163,7 @@ management addresses belong to Network and are not counted here.
 |---|---|---|---|---|---|
 | Windows Server: VMs | 24 (18 PSM, 6 Vault administration) | 5 | 3 (2 PSM, 1 Vault administration) | 32 | — |
 | Windows Server: core licences if licensed per VM (minimum 8 per VM) | 336 | 80 | 40 | 456 | Procurement confirms the licensing model (per VM or per host) before G1 |
-| RHEL subscriptions | 21 (18 PSMP, 3 PTA) | — | 3 (2 PSMP, 1 PTA) | 24 | — |
+| RHEL subscriptions | 24 (18 PSMP, 6 PTA) | — | 3 (2 PSMP, 1 PTA) | 27 | — |
 | RDS CALs (Per User) | 645 | — | 10 | ≈ 655 | 292 PROTECTED, 237 SECRET, 116 OFFICIAL, each including 17 for CND |
 | Windows Server CALs | 645 | — | 10 | ≈ 655 | Procurement confirms enterprise agreement coverage |
 | F5 LTM virtual servers | 24 | — | 2 | 26 | — |
@@ -1146,6 +1209,7 @@ from either site to either site.
 | F27 | Z1 (named monitoring group: auditors and CyberArk operators) to Z4a; Z2 (named CND monitoring group) to Z4b | Z4a, Z4b node addresses | TCP 3389 | Operator, through PVWA *Monitor* | Live monitoring connects to the node that runs the session, not the virtual server [CA] | Before G4 |
 | F28 | Z9 (Vault administration VMs) | Z3 (PVWA) | TCP 443 | Vault administration VM | PVWA administration | Before G4 |
 | F29 | Z3 (primary-site F5) | Z4a, Z4b at the secondary site | TCP 3389, 22 | F5 | **Only in the fallback without F5 DNS** (R29): the primary virtual servers also balance the secondary nodes | Only if Q52 shows F5 DNS is not available |
+| F30 | Z6 (active PTA) | Z6 (DR PTA), cross-site | PTA replication port *(to be validated)* | PTA | Keeps the DR PTA ready; the Vault audit feed (F12) is re-pointed to the DR PTA at activation *(to be validated)* | Before G4 |
 
 No user or session flow runs between Z4a and Z4b, or between Z6 and Z9. The only flow from Z4a to Z4b is
 F22, server administration by CyberArk administrators. No flow runs from Z1 or Z2 to Z5, Z6 or Z9, or,
@@ -1204,7 +1268,7 @@ What each team does, and how its work is accepted. The summary is in
 
 | Team | Tasks | Accepted when |
 |---|---|---|
-| Data Centre Engineering | Provide the 6 non-production VMs within 4 weeks of the start of Phase 1, and 15 VMs per classification (6 PSM, 6 PSMP, 1 PTA at the primary site, 2 Vault administration VMs, one per site) by G4, all requested in Phase 0; hold capacity for 5 contingency PSM; split pools across sites with host anti-affinity; expand Vault and DR Vault storage and state the lead time before G1; apply the backup policy. Provide local block storage to Table R7 (no NFS or SMB mounts on CyberArk servers), and confirm the storage platform and headroom of the existing Vault, DR Vault and backup server (Q59). | VMs to the build sheet; placement evidence; backups configured |
+| Data Centre Engineering | Provide the 6 non-production VMs within 4 weeks of the start of Phase 1, and 16 VMs per classification (6 PSM, 6 PSMP, 2 PTA (active at the primary site, DR at the secondary), 2 Vault administration VMs, one per site) by G4, all requested in Phase 0; hold capacity for 5 contingency PSM; split pools across sites with host anti-affinity; expand Vault and DR Vault storage and state the lead time before G1; apply the backup policy. Provide local block storage to Table R7 (no NFS or SMB mounts on CyberArk servers), and confirm the storage platform and headroom of the existing Vault, DR Vault and backup server (Q59). | VMs to the build sheet; placement evidence; backups configured |
 | Network | Provide IP addresses and DNS records; implement the flows in Appendix 2 at the gates in KD3, target flows before each wave, and bypass blocks and jump host retirement at each enforcement; build the F5 LTM virtual servers and F5 DNS wide IPs as designed in [Sites, high availability and load balancing](#sites-high-availability-and-load-balancing), with delegation from enterprise DNS; confirm replication bandwidth before G2. Firewall effort assumes 30–60 target networks and is re-based on the inventory at G1. | Every rule flow-tested; HA-01, HA-02, HA-04 and HA-05 pass in non-production and HA-03 in the PVT; bypass tests blocked and alerted |
 | Windows Platform | Provide the Windows Server 2022 SOE in all three classifications (readiness confirmed at G1); allow the RDSH role, CyberArk hardening and AppLocker, recording each deviation for Security; patch monthly with drain. | PSM installs and hardens on the SOE in non-production |
 | Linux Platform | Confirm the RHEL 8 SOE (8.8 or later, minimal for PTA) before G1 and raise the RHEL 8 concession; plan the RHEL 9 uplift before May 2029; allow PSMP's `sshd` changes, with server administration on port 2222 from PSM and Ansible only; apply target `sshd` restrictions at each enforcement; patch monthly with drain. | PSMP and PTA install cleanly; SSH bypass attempts rejected |
@@ -1234,7 +1298,7 @@ package, each team's share is shown.
 | WP02 | HLD, LLDs, decision records, architecture forum submissions (KD1, KD4) | CyberArk | Security, Network | WP01 | G1, G2 | CyberArk 30–45 |
 | WP03 | Security risk assessments, system security plans, privacy impact assessment, penetration test coordination, accreditation submissions, concession approvals (KD5, KD16, KD18, KD19, KD34) | Security | CyberArk | WP02 | G2 (risk assessment and system security plan), G3 (penetration test), G4 (authority to operate) | Security 30–55; CyberArk 8–12 |
 | WP04 | Procurement: capacity, CALs, licences, RHEL, client tools (KD7, KD21) | Procurement | CyberArk, DCE | WP02 | G2 (non-production); G4 (production) | Procurement 6–12; CyberArk 2–3 |
-| WP05 | VM provisioning (up to 56) and placement; Vault storage expansion | DCE | — | WP04, WP06 | G2 (non-production); G4 (production) | DCE 35–60 |
+| WP05 | VM provisioning (up to 59) and placement; Vault storage expansion | DCE | — | WP04, WP06 | G2 (non-production); G4 (production) | DCE 35–60 |
 | WP06 | Windows Server 2022 SOE readiness and SOE; confirmation of the RHEL 8 SOE for PSMP and PTA | Windows Platform | Linux Platform, CyberArk | WP02 | G1 (readiness), G2 | Windows 14–28; Linux 3–6; CyberArk 3–5 |
 | WP07 | IP addresses, DNS, component firewall flows, including non-production (KD3) | Network | CyberArk | WP02 | G1 (non-production flows), G4 (production component flows) | Network 16–24 |
 | WP08 | Load balancing: VIPs, persistence, health checks, drain integration (KD22) | Network | Monitoring and Control, CyberArk | WP05, WP07 | G2 (non-production); G5 (production; HA-03 in the PVT) | Network 14–21 |
@@ -1244,7 +1308,7 @@ package, each team's share is shown.
 | WP12 | PSM build and configuration: 18 nodes, plus contingency nodes when triggered (KD21, KD31) | CyberArk | DevSecOps | WP05–WP11, WP30 | G4 (start); G5 (complete) | CyberArk 28–42 |
 | WP13 | PSMP build and configuration: 18 nodes (AD Bridge, MFA caching, host keys, ticket prompt) (KD21) | CyberArk | Identity | WP05–WP11, WP30 | G4 (start); G5 (complete) | CyberArk 22–35 |
 | WP14 | Not used: the HTML5 Gateway is not included (DEC-06) | — | — | — | — | 0 |
-| WP15 | PTA deployment and integration: 3 production nodes and 1 non-production (KD24) | CyberArk | Identity, SIEM | WP05, WP06, WP11 | G4 (start); G5 (complete) | CyberArk 14–28 |
+| WP15 | PTA deployment and integration: 6 production nodes (active and DR) and 1 non-production (KD24) | CyberArk | Identity, SIEM | WP05, WP06, WP11 | G4 (start); G5 (complete) | CyberArk 17–33 |
 | WP16 | ServiceNow integration in non-production and three instances, including validation logic and the PSMP ticket path (KD9, KD25) | ServiceNow | CyberArk, Security | WP02, WP30 | G3 (non-production); G5 (production) | ServiceNow 25–40; CyberArk 12–18 |
 | WP17 | Hardening, AppLocker, EDR exclusions, scanning | DevSecOps | CyberArk | WP06, WP11 | G3 | DevSecOps 14–21; CyberArk 4–6 |
 | WP18 | SIEM: Cribl, Splunk, dashboards (KD10, KD26) | SIEM | CyberArk | WP30, WP12–WP15 | G3 (non-production); G5 (production) | SIEM 28–50; CyberArk 4–6 |
@@ -1416,7 +1480,7 @@ architecture forum selects one at G2.
 | Q21 | Database clients are needed for Microsoft SQL Server and PostgreSQL: SQL Server Management Studio and pgAdmin. |
 | Q22 | There is no existing PSM; sizing is CyberArk-based. |
 | Q23 | Each classification's PVWA can reach its ServiceNow instance. CMDB data must be verified before CI matching is used (Q50). |
-| Q24 | PTA is a single node without high availability. |
+| Q24 | PTA is a single node without high availability. Superseded on 2026-12-07: a passive DR PTA is added (DEC-05). |
 | Q25 | Each classification has two sites, primary and secondary. |
 | Q26 | Existing jump hosts are retired after enforcement. |
 | Q27 (part) | There are more than 5 consuming teams. The exact number remains open ([Open questions](#open-questions)). |
@@ -1443,6 +1507,7 @@ architecture forum selects one at G2.
 
 | Item | Was | Now |
 |---|---|---|
+| DEC-05 (2026-11-25) | One PTA per classification, no high availability | Revised 2026-12-07: a passive DR PTA is added at the secondary site |
 | DEC-13 | External load balancer instead of DNS load balancing | Withdrawn; replaced by DEC-21 |
 | DEC-07 (original) | One Vault administration VM per classification | Two, one per site (revised 2026-11-25) |
 | DEC-06 (original) | HTML5 Gateway optional, decided at G1 | Not included (Q20) |
@@ -1498,7 +1563,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.10 | 2026-11-25 | Answers applied: no HTML5, 15 CND users, F5, two sites, RHEL 8, PKIPN in scope, eligible tickets, 4-week accreditation lead time |
 | 0.11 | 2026-11-25 | Network and security design: zones, sites, flow matrix, trust boundaries, F5 LTM and DNS, second Vault administration VM, resource summary |
 | 0.12 | 2026-11-25 | Baseline rewrite for review: main body cut to decisions and design with detail in appendices; each fact stated once; professional diagrams generated from `tools/build_diagrams.py`. Diagram style accepted by the sponsor as the standard (2026-11-25). Issued for stakeholder review with four owned items open: funding envelope, Vault RTO/RPO, Q15, Q45 |
-| 0.13 | 2026-11-30 | Break-glass tiering model: new design section and Figure 9, DEC-22, DEC-23, KD13, KD33, WP34, R30, R31, Q53–Q55; ISM mapping and control responsibility; effort updated |
+| 0.13 | 2026-11-30 | Break-glass tiering model: new design section and Figure 10, DEC-22, DEC-23, KD13, KD33, WP34, R30, R31, Q53–Q55; ISM mapping and control responsibility; effort updated |
 | 0.14 | 2026-11-30 | Numeric RTO and RPO targets for every component; backup, restore and DR test cadence; replication lag monitoring; industry practices table |
 | 0.15 | 2026-11-30 | No standing privilege: DEC-24, KD38, WP35, R32, Q56; use cases and G6 criteria; effort updated |
 | 0.16 | 2026-11-30 | Dedicated administration workstations recorded (A18) and enforced at F1–F3; CND pools defined as an evidence-integrity boundary (FR9, DEC-25) with CND dual control over CND Safes |
@@ -1509,7 +1574,8 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | 0.21 | 2026-11-30 | Key deliverables made consistent with the non-production-first rule: every build, configuration and integration (including ServiceNow ticketing) has a non-production deliverable proven before the authority to operate and a production deliverable built after it; privacy impact assessment before G4; gate evidence aligned; 45 deliverables |
 | 0.22 | 2026-11-30 | CyberArk SME baseline: Attachment F (platforms, Safes, roles and permissions, CPM policy classes, connection components, baseline promotion and test matrix); Attachment H (application integration intake, connector tiers, custom connector and CPM plugin effort and test scenarios) with the intake workbook; WP37, R35, R36, Q58 |
 | 0.23 | 2026-12-01 | Storage: new design section and Table R7 (storage type, tier and protocol for the Vault and every component; no NFS, SMB or S3 for CyberArk components; object storage only for the recording archive); DEC-28, A20, Q59 |
-| 0.24 | 2026-12-01 | Phases defined once, each by its start and exit gate (Phase 2 testing and Phase 3 accreditation separated; Phase 5 per wave); workstream and flow tables expressed in gates; phase column removed from the work packages; Figure 11 relabelled |
+| 0.24 | 2026-12-01 | Phases defined once, each by its start and exit gate (Phase 2 testing and Phase 3 accreditation separated; Phase 5 per wave); workstream and flow tables expressed in gates; phase column removed from the work packages; Figure 12 relabelled |
+| 0.25 | 2026-12-07 | Smart-card login (PKIPN) explained, with Figure 7, revocation and MFA (DEC-29, A21, A22, Q60, R37); component resilience table (PVWA 2 per site; Vault administration VMs independent; PTA active and passive DR, DEC-05 revised); 3 DR PTA VMs added; figures 8–12 renumbered |
 
 ### Glossary
 
@@ -1567,6 +1633,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | PAM | Privileged Access Management |
 | PARAgent | The CyberArk agent that allows remote control of the Vault service from PARClient |
 | Phase | The period between two gates; defined once in [Recommended plan](#recommended-plan) |
+| Phishing-resistant MFA | Multi-factor authentication that cannot be relayed by a fake site, such as a smart card whose key never leaves the card |
 | PKI | Public key infrastructure (the internal certificate authority) |
 | PKIPN | PVWA certificate login using the Principal Name (UPN) in the certificate |
 | Platform | A CyberArk policy for a type of account (rotation, connection and session settings) |
@@ -1581,6 +1648,7 @@ of v0.12; and a best-practice review of v0.12–v0.17 against industry and gover
 | Records authority | The body that sets how long recordings are kept; records management obtains its decision |
 | RTO / RPO | Recovery time objective / recovery point objective |
 | Safe | A Vault container for accounts, with its own permissions |
+| SAN | Subject alternative name: the certificate field that carries the user's UPN (*Principal Name*) |
 | Service life | From the Wave 1 go-live to October 2031, the end of Windows Server 2022 extended support |
 | SIEM | Security information and event management (Splunk) |
 | SIT | System integration testing |

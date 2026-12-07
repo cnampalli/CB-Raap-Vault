@@ -279,7 +279,7 @@ def fig_zones():
     s.box(180, 575, 115, 70, 'DR Vault', 'existing', kind='existing', icon='db', accent='#9B2C2C')
     s.zone(330, 540, 270, 120, 'Z6  PAM management', 'mgmt', 'high')
     s.box(345, 575, 115, 70, 'CPM x2', 'existing', kind='existing', icon='gear', accent='#6B4FA0')
-    s.box(470, 575, 115, 70, 'PTA x1', 'RHEL 8', icon='shield', accent='#6B4FA0')
+    s.box(470, 575, 115, 70, 'PTA x2', 'active + DR', icon='shield', accent='#6B4FA0')
     s.zone(640, 540, 200, 120, 'Z9  PAM administration', 'admin', 'highest')
     s.box(655, 575, 170, 70, 'Vault admin VM x2', 'one per site', icon='server', accent='#4A2E7A')
     # Z7
@@ -339,20 +339,20 @@ def fig_sites():
         if side == 'P':
             s.box(zx['Z5'] + 10, 500, 140, 60, 'Vault', 'ACTIVE', kind='existing', icon='db', accent='#9B2C2C')
             s.box(zx['Z6'] + 10, 495, 155, 34, 'CPM: active', None, kind='existing', accent='#6B4FA0')
-            s.box(zx['Z6'] + 10, 535, 155, 34, 'PTA (single)', None, accent='#6B4FA0')
-            s.box(zx['Z9'] + 10, 500, 140, 60, 'Vault admin VM', 'administers Vault', icon='server', accent='#4A2E7A')
+            s.box(zx['Z6'] + 10, 535, 155, 34, 'PTA: active', None, accent='#6B4FA0')
+            s.box(zx['Z9'] + 10, 500, 140, 60, 'Vault admin VM', 'both usable', icon='server', accent='#4A2E7A')
         else:
             s.box(zx['Z5'] + 10, 500, 140, 60, 'DR Vault', 'PASSIVE', kind='existing', icon='db', accent='#9B2C2C')
             s.box(zx['Z6'] + 10, 495, 155, 34, 'CPM: standby', None, kind='existing', accent='#6B4FA0')
-            s.box(zx['Z6'] + 10, 535, 155, 34, 'PTA rebuild target', None, kind='existing', accent='#6B4FA0')
-            s.box(zx['Z9'] + 10, 500, 140, 60, 'Vault admin VM', 'DR Vault; standby', icon='server', accent='#4A2E7A')
+            s.box(zx['Z6'] + 10, 535, 155, 34, 'PTA: passive DR', None, accent='#6B4FA0')
+            s.box(zx['Z9'] + 10, 500, 140, 60, 'Vault admin VM', 'both usable', icon='server', accent='#4A2E7A')
         s.edge([(x + 155, 303), (x + 155, 368)], 'local only', (x + 155, 336))
         s.add(f'<rect x="{x + 15}" y="595" width="530" height="110" rx="4" fill="#FFFFFF" stroke="#C9D1DB"/>')
         s.text(x + 30, 615, 'If this site is lost:', 11, 'bold')
         if side == 'P':
             txt = ['F5 DNS answers only with the secondary site; users reconnect (TTL 30 s).',
                    'Vault fails over to the DR Vault under the existing DR procedure.',
-                   'Secondary CPM and Vault admin VM take over; PTA is rebuilt (2 days).']
+                   'Secondary CPM and Vault admin VM take over; DR PTA is activated.']
         else:
             txt = ['F5 DNS answers only with the primary site.',
                    'Half of each pool remains (NFR1); no change to the Vault.',
@@ -425,6 +425,23 @@ def fig_ssh():
     sequence('fig06-ssh-session.svg', 'SSH session through PSMP', parts, msgs, 560)
 
 
+def fig_pkipn():
+    parts = [('User', 'smart card + PIN', 'user'), ('F5', 'TCP pass-through', 'access'),
+             ('PVWA (IIS)', 'existing', 'access'), ('CRL / OCSP', 'via proxy; CDP in SECRET', 'ent'),
+             ('Vault', 'existing', 'core'), ('Directory', 'this classification', 'ent')]
+    msgs = [(0, 1, 'Open PVWA URL (wide IP)', False), (1, 2, 'Pass through to local node', False),
+            (2, 0, 'TLS: request client certificate', True),
+            (0, 0, 'Pick card certificate; PIN unlocks key; card signs', False),
+            (0, 2, 'Certificate + proof of key', False),
+            (2, 2, 'Chain to a trusted issuing CA', False),
+            (2, 3, 'Revocation: OCSP, else CRL', False), (3, 2, 'Good (else refused)', True),
+            (2, 2, 'Read UPN from SAN Principal Name', False),
+            (2, 4, 'Log on as user with that UPN', False), (4, 5, 'Find LDAP user by UPN; groups', False),
+            (5, 4, 'User and groups (else "user not found")', True), (4, 2, 'Authorised', True),
+            (2, 0, 'PVWA session; logon audited', True)]
+    sequence('fig07-pkipn-login.svg', 'Smart-card login to PVWA (PKIPN)', parts, msgs, 640)
+
+
 def fig_ticket():
     s = SVG(1100, 430, 'Ticket decision')
     s.box(20, 175, 190, 60, 'User enters ticket', 'PVWA Connect or PSMP prompt', icon='doc')
@@ -443,7 +460,7 @@ def fig_ticket():
     s.edge([(655, 320), (705, 320), (705, 290), (760, 290)], 'Yes', (705, 305))
     s.edge([(910, 320), (910, 345)])
     s.edge([(560, 365), (560, 400), (500, 400)], 'No', (540, 412))
-    s.save('fig07-ticket-decision.svg')
+    s.save('fig08-ticket-decision.svg')
 
 
 def fig_breakglass():
@@ -461,7 +478,7 @@ def fig_breakglass():
     s.box(350, 10, 145, 40, 'DSOC alert', None, accent='#B26B00')
     s.edge([(422, 70), (422, 50)])
     s.text(20, 30, 'Applies to every break-glass account (DEC-10).', 11, 'normal', MUTED)
-    s.save('fig08-break-glass.svg')
+    s.save('fig09-break-glass.svg')
 
 
 def fig_bg_tiers():
@@ -502,7 +519,7 @@ def fig_bg_tiers():
             wait = c.startswith('Wait') or c.startswith('Sealed')
             s.add(f'<rect x="{x + 15}" y="{y + 8}" width="{cw - 30}" height="42" rx="21" fill="{"#FFFFFF" if wait else col}" stroke="{col}" stroke-width="1.2"/>')
             s.text(x + cw / 2, y + 29, c, 11, '600', col if wait else '#FFFFFF', 'middle')
-    s.save('fig09-break-glass-tiers.svg')
+    s.save('fig10-break-glass-tiers.svg')
 
 
 def fig_nonprod():
@@ -535,7 +552,7 @@ def fig_nonprod():
     s.text(20, 248, 'production PAM zones', 11, 'bold', RED)
     s.text(20, 266, '(Z3–Z6, Z9).', 11, 'bold', RED)
     s.legend(920, 370, [('new', 'New component'), ('existing', 'Existing component'), ('flow', 'Flow (NPn = flow table)')])
-    s.save('fig10-non-production.svg')
+    s.save('fig11-non-production.svg')
 
 
 def fig_schedule():
@@ -586,11 +603,11 @@ def fig_schedule():
     s.add(f'<rect x="{X(p("2027-01-04")):.1f}" y="{y}" width="{X(p("2028-07-07")) - X(p("2027-01-04")):.1f}" height="22" rx="3" fill="#C9D1DB"/>')
     s.text(X(p('2027-01-04')) + 8, y + 11, 'about 18 months to operational acceptance (G7, July 2028)', 10.5, 'normal', INK)
     s.text(20, 530, 'Dates are illustrative; the steering group fixes the start date at G0. G4 follows G3 by the 4-week accreditation lead time; nothing CyberArk is installed in production before G4.', 10.5, 'normal', MUTED)
-    s.save('fig11-delivery-schedule.svg')
+    s.save('fig12-delivery-schedule.svg')
 
 
 if __name__ == '__main__':
     for f in (fig_overview, fig_classification, fig_zones, fig_sites, fig_rdp, fig_ssh,
-              fig_ticket, fig_breakglass, fig_bg_tiers, fig_nonprod, fig_schedule):
+              fig_pkipn, fig_ticket, fig_breakglass, fig_bg_tiers, fig_nonprod, fig_schedule):
         f()
     print('written to', os.path.normpath(OUT))
