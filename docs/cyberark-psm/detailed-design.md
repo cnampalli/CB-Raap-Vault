@@ -257,7 +257,7 @@ before build (Q-NET).
 |---|---|---|
 | C1 | Non-production first (DEC-20): no CyberArk software is installed in production before the authority to operate. | Governs the build sequence; production flows carry no traffic until cut-over. |
 | C2 | No cross-classification flow; software enters SECRET only via the CDS. | SECRET build uses offline Ansible and CDS media; transfer lead time applies. |
-| C3 | Local block storage only for CyberArk (DEC-13); the Vault does not support NFS/SMB/object storage for its data [CA]. | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
+| C3 | Local block storage only for CyberArk components (DEC-13), for consistency, performance and supportability; network file and object storage are excluded for CyberArk data (aligned to CyberArk storage guidance; confirmed at baseline). | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
 | C4 | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (31–60 tier = 16 vCPU/32 GB); on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session (70%) design limit per node [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
 | C5 | Windows Server 2022 for PSM (2022 and 2025 both supported [CA ✓]; 2022 chosen as the current SOE); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
 | C6 | One CyberArk version per load-balanced pool [CA]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
@@ -1007,7 +1007,7 @@ Default-deny segmentation; only the listed flows are permitted. Trust-boundary c
 |---|---|
 | Ticketing integration | CyberArk's ServiceNow integration on PVWA (DEC-02); PSMP validates through PVWA (443 only); specified in Attachment D (RD5) |
 | Eligible tickets | Incidents, Problem tasks, Service Requests and Standard Change tasks; Normal Changes in *Implement* inside their window. Eligible states and the requester field fixed in Attachment D before build |
-| Validation logic | In ServiceNow (DEC-08): a computed flag true only for an eligible type and state, inside the Change window, assigned to a person, with a CI set; refreshed every 5 minutes. The PVWA user must be the ticket's *Assigned to* user (supported since 10.6 [CA]) |
+| Validation logic | In ServiceNow (DEC-08): a computed eligibility flag true only for an eligible type and state, inside the Change window, assigned to a person, with a CI set; refreshed every 5 minutes. PVWA confirms the connecting user is the ticket's assignee. The exact field match, supported ticket types and requester logic are fixed in Attachment D (RD5) against the deployed ServiceNow and CyberArk versions, as the native integration's out-of-the-box fields and types are version-dependent; the computed flag (DEC-08) carries any types beyond the native set |
 | Target CI | Not in the baseline; may be added later if the integration supports it and CMDB data is verified (Q-SNOW) |
 | Failure handling | Unreachable, slow (> 10 s), error or invalid → denied |
 | Emergency path | Named emergency group (≤ 10 per classification, Security-approved); reason plus dual-control approval in PVWA (works when ServiceNow is down); 4-hour limit; immediate DSOC alert; retrospective ticket and Security review next business day |
