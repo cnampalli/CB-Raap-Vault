@@ -625,8 +625,8 @@ DCE.
 
 # 4. Security management
 
-Security controls are mapped to the ISM in [4.7](#47-ism-control-alignment-and-essential-eight-mapping).
-Inline ISM citations are verified against the ISM (September 2026).
+Security controls are mapped to the ISM (September 2026) in the consolidated matrix at
+[4.7](#47-ism-control-alignment-and-essential-eight-mapping).
 
 ## 4.1 TLS
 
@@ -644,7 +644,6 @@ control matrix at [8.3](#83-security-policies); the points that need design atte
 Certificates are issued by the internal CA — PSM RDP (node plus wide-IP name in the SAN), PTA, and
 syslog-TLS for every new server, 91 in total including non-production and contingency. PKIPN adds the
 smart-card issuing CAs to the PVWA trust stores; existing PVWA server certificates are retained.
-**[ISM]** *Guidelines for Cryptography*; *Guidelines for System Hardening* (authentication).
 
 ## 4.2 Data at rest security
 
@@ -657,9 +656,6 @@ smart-card issuing CAs to the PVWA trust stores; existing PVWA server certificat
 | Recording archive | On-premises S3-compatible object storage with object lock (WORM); accredited at the classification; legal hold by object lock |
 | Tier 0 / Tier 1 escrow | Offline sealed envelopes with split knowledge (Tier 0); sealed envelopes or an encrypted export refreshed each rotation (Tier 1) |
 
-**[ISM]** *Guidelines for Database Systems* and *Guidelines for Cryptography* — protection of stored
-credentials and audit; *Guidelines for Data Transfers and Content Filtering* — the CDS and media handling
-for SECRET.
 
 ## 4.3 Data in transit security
 
@@ -693,8 +689,6 @@ software enters SECRET only through the CDS.
 | Break-glass platforms | Exclusive access and dual control for break-glass and high-risk accounts; one-time passwords |
 | CND isolation | CND Safes, roles and pools; no non-CND access; any CND Safe membership change requires CND dual control and alerts CND and DSOC |
 
-**[ISM]** *Guidelines for System Hardening* — operating system, application and authentication hardening;
-*Guidelines for System Management* — the administration network and jump-server model.
 
 ## 4.5 Supporting security controls
 
@@ -720,10 +714,6 @@ software enters SECRET only through the CDS.
 ![DD-8 Logging, monitoring and detection pipeline](dd-images/dd-fig08-logging-detection.svg)
 
 *Figure DD-8 — Logging, monitoring and detection pipeline.*
-
-**[ISM]** *Guidelines for System Monitoring* — event logging and auditing; ISM-1650 (privileged account
-and security-group management events centrally logged); centralised, time-synchronised logging with
-protected integrity.
 
 ## 4.7 ISM control alignment and Essential Eight mapping
 
@@ -820,10 +810,9 @@ administration sessions are always-alerted use cases.
 
 ## 6.2 Resilience
 
-Component resilience uses the model CyberArk supports and that Tier 0 practice expects. The numeric
-targets below are confirmed by Service Operations against the BIA. Vault failover is measured in
-non-production before the authority to operate; site failover, production Vault failover and backup
-recovery are measured in the PVT; all are re-measured annually.
+Targets are confirmed by Service Operations against the business impact analysis. Vault failover is
+measured in non-production before the authority to operate; site failover, production Vault failover and
+backup recovery in the PVT; all are re-measured annually.
 
 | Component | Model | Failure → recovery | RTO | RPO |
 |---|---|---|---|---|
