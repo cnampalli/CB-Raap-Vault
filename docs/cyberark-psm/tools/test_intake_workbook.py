@@ -41,16 +41,35 @@ CASES = [
     (row('TokenApp', 'token', m.WEB, m.TOKEN, m.PLAIN, m.PW_NONE), 'NOT FOR PSM', 'n/a'),
     (row('SSOApp', 'admin', m.WEB, m.SSO, m.PLAIN, m.PW_WEB), 'CHECK', 'T3'),
     (row('MFAApp', 'admin', m.WEB, m.APPLOCAL, m.MFA, m.PW_NONE), 'YES: custom connector', 'T3'),
-    # Known product with a Marketplace platform: the team's "No" must not cause a false custom build.
-    (row('Cisco IOS / NX-OS', 'enable', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'NO: built-in', 'T0'),
+    # Known product with an out-of-the-box 14.6 plugin: the team's "No" must not cause a false custom build.
+    (row('Cisco router / switch (IOS)', 'enable', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'NO: built-in', 'T0'),
     (row('Juniper SRX', 'root', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'YES: custom CPM plugin', 'T0'),
-    (row('Microsoft SQL Server', 'sa', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO: built-in', 'T1'),
+    # SSMS is an out-of-the-box component and SQL Server an out-of-the-box plugin.
+    (row('Microsoft SQL Server', 'sa', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO: built-in', 'T0'),
     (row('ThickExtra', 'admin', m.APP, m.AD, m.EXTRA, m.PW_AD, lic='Yes'), 'YES: custom connector', 'T3'),
+    # PostgreSQL: no out-of-the-box plugin or component in 14.6 -> custom connector + ODBC plugin.
+    (row('PostgreSQL', 'postgres', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'),
+     'YES: custom connector + custom plugin', 'T2'),
+    # MySQL: out-of-the-box plugin, but no session component -> custom connector only.
+    (row('MySQL', 'root', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'YES: custom connector', 'T2'),
+    # vCenter: PSM-VSPHERE built in; vCenter SSO local account has no out-of-the-box plugin -> web-app plugin.
+    (row('VMware vCenter (vSphere Client)', 'administrator@vsphere.local', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB),
+     'YES: custom CPM plugin', 'T0'),
+    # Unknown database, team says Marketplace has it -> no build (CyberArk lead confirms).
+    (row('CockroachDB', 'root', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_DB, vendor=m.VENDOR_YES), 'NO: built-in', 'T1'),
 ]
+# Expected text in the Password-rotation column for selected cases (index -> prefix)
+ROTATION = {10: 'Built-in: Cisco Router plugin', 12: 'Built-in: Microsoft SQL Server plugin',
+            14: 'CUSTOM: ODBC database plugin', 15: 'Built-in: MySQL Server plugin',
+            17: 'Marketplace plugin'}
+SESSION = {12: 'Built-in: PSM-SQLServerMgmtStudio', 16: 'Built-in: PSM-VSPHERE'}
+# Exact reference lists (no duplicates; every YES ends with the Marketplace search and build standards)
+REF = {0: 'REF-6, REF-2', 14: 'REF-5, REF-3, REF-8, REF-11', 11: 'REF-6, REF-1, REF-8, REF-11',
+       17: 'REF-7, REF-8'}
 EXAMPLE = [('NO: built-in', 'T1', 6), ('YES: custom CPM plugin', 'T1', 2), ('NO: built-in', 'T0', 6),
            ('NOT FOR PSM', 'n/a', 1)]
 # Rows, YES, NO, NO build, CHECK, INCOMPLETE, BLOCKED, NOT FOR PSM (test rows + example rows)
-SUMMARY = [18, 6, 6, 0, 2, 1, 1, 2]
+SUMMARY = [22, 9, 7, 0, 2, 1, 1, 2]
 
 
 def main():
@@ -73,7 +92,28 @@ def main():
     v, t, tot = m.COL['verdict'], m.COL['tier'], m.COL['total']
     for i, (r, exp_v, exp_t) in enumerate(CASES):
         got_v, got_t = str(val('Team 01', f'{v}{m.FIRST + i}')), str(val('Team 01', f'{t}{m.FIRST + i}'))
-        check(got_v.startswith(exp_v) and got_t == exp_t, f'{r[0]:22}', f'{got_v} | {got_t}')
+        check(got_v.startswith(exp_v) and got_t == exp_t, f'{r[0][:22]:22}', f'{got_v} | {got_t}')
+    for col, expected in (('rotation', ROTATION), ('session', SESSION)):
+        for i, prefix in expected.items():
+            got = str(val('Team 01', f'{m.COL[col]}{m.FIRST + i}'))
+            check(got.startswith(prefix), f'{CASES[i][0][0][:14]:14} {col:8}', got)
+    for i, exp in REF.items():
+        got = str(val('Team 01', f'{m.COL["ref"]}{m.FIRST + i}'))
+        check(got == exp, f'{CASES[i][0][0][:14]:14} ref     ', f'{got} expected {exp}')
+
+    # File structure that other spreadsheet apps (Apple Numbers) depend on.
+    import openpyxl
+    wb = openpyxl.load_workbook(path)
+    ws = wb['Team 01']
+    lists = [dv.formula1 for dv in ws.data_validations.dataValidation if dv.type == 'list']
+    check(lists and all(not f.startswith('=') for f in lists), 'Drop-down sources     ',
+          f'{len(lists)} lists, none start with "=" ({lists[0]})')
+    flagged = [c.coordinate for row in ws.iter_rows() for c in row
+               if isinstance(c.value, str) and 'ISNUMBER(' in c.value]
+    check(not flagged, 'No ISNUMBER (Numbers)  ', f'{len(flagged)} formulas use ISNUMBER, which Numbers flags')
+    rules = [r for cf in ws.conditional_formatting for r in cf.rules]
+    check(rules and all(r.type == 'beginsWith' for r in rules), 'Verdict colour rules  ',
+          f'{len(rules)} rules, all "beginsWith"')
     for i, (exp_v, exp_t, exp_total) in enumerate(EXAMPLE):
         cell = m.FIRST + i
         got_v, got_t = str(val(m.EXAMPLE_TAB, f'{v}{cell}')), str(val(m.EXAMPLE_TAB, f'{t}{cell}'))

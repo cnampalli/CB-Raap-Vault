@@ -47,8 +47,8 @@ CyberArk team reads every team's rows together on the *CyberArk summary* tab.
 | EXAMPLE - Secrets Mgmt | Everyone (read only) | A completed tab: capability *Secrets Management*, application *HashiCorp Vault* |
 | Team 01 … Team 12 | One consuming team each | Team details (name, capability, contact, classification) and one row per application **and type of admin account** |
 | CyberArk summary | CyberArk team | Every row from every team tab, with counts per verdict; filter on the verdict column |
-| Known products | CyberArk team | What CyberArk already supports, with the source and whether it was verified or is confirmed at G1 |
-| CyberArk reference | CyberArk team | Official CyberArk documentation links (REF-1 … REF-9) and the decision rules, in order |
+| Known products | CyberArk team | For 13 common products: the out-of-the-box 14.6 session component and CPM plugin, each marked *Built-in* or *Not out-of-the-box*, with its source |
+| CyberArk reference | CyberArk team | Official documentation links (REF-1 … REF-11), all version-pinned 14.6 pages, and the decision rules, in order |
 
 1. Pick an empty *Team* tab (rename it to the team name if you like) and fill the yellow team details,
    including the **capability** the team owns (for example *Secrets Management*).
@@ -93,15 +93,20 @@ the same verdict. The rules are listed on the *CyberArk reference* tab and, in o
 4. Token or API key only → **NOT FOR PSM** (there is no password to inject or rotate; Tier 0 custody or a
    redesign).
 5. **Session:** RDP → built-in PSM-RDP (T0); SSH → built-in PSM for SSH (T0); SSO, certificate, MFA or
-   CAPTCHA → custom complex connector (T3); database tool → configure a component (T1); web page →
-   configure a web connector (T1); installed program → custom connector (T2), or T3 with an extra field.
-6. **Password:** an AD account → built-in Windows Domain Account plugin, whatever the application;
-   Windows local, Linux/Unix and database → built-in plugins; cannot be changed → concession; a Marketplace
-   plugin (answered by the team, **or flagged on the *Known products* tab**, so a team's "No" cannot
-   create a false custom build) → Marketplace; otherwise network device → custom TPC plugin, API →
-   custom REST/.NET plugin, web page only → custom web-app plugin.
-7. A "Not sure" about a vendor integration counts as "No": the workbook assumes a custom build until the
-   Marketplace proves otherwise.
+   CAPTCHA → custom complex connector (T3); a product with an out-of-the-box 14.6 connection component on
+   *Known products* (PSM-SQLServerMgmtStudio, PSM-SQLPlus, PSM-TOAD, PSM-VSPHERE) → built-in (T0); web
+   page → configure a web connector from the generic component (T1, REF-7); any other database tool or
+   installed program → custom connector (T2), or T3 with an extra field.
+6. **Password:** an AD account → built-in Windows Domain plugin, whatever the application; Windows local →
+   Windows Local Accounts plugin; Linux/Unix → Unix plugin; cannot be changed → concession; a product with
+   an out-of-the-box 14.6 plugin on *Known products* (Microsoft SQL Server, Oracle, MySQL, SAP HANA, Cisco
+   Router, VMWare ESX/i), so a team's "No" cannot create a false custom build → built-in; a Marketplace
+   item named by the team → Marketplace (the CyberArk lead confirms); otherwise database → custom ODBC
+   plugin (REF-3), network device → custom TPC plugin, API → custom REST/.NET plugin, web page only →
+   custom web-app plugin (REF-4).
+7. A "No" or "Not sure" about a vendor integration means a custom build until the CyberArk lead finds a
+   Marketplace item. Every *YES* row therefore lists REF-8: the build starts with a Marketplace search,
+   never with code.
 
 The verdict is one of: *NO: built-in or configuration only*; *NO build: concession needed*; *YES: custom
 connector*; *YES: custom CPM plugin*; *YES: custom connector + custom plugin*; *CHECK*; *BLOCKED*;
@@ -110,20 +115,24 @@ the official document for each row. The CyberArk lead confirms each verdict at G
 enters the connector and plugin plan (WP37).
 
 **Verification.** The rules are regression-tested: `tools/test_intake_workbook.py` builds a copy of the
-workbook with 14 edge-case rows plus the example, calculates every formula and checks each verdict, tier
-and summary count. Run it after any change to the generator.
+workbook with 18 edge-case rows plus the example, calculates every formula and checks each verdict, tier,
+session, plugin, reference list and summary count (38 checks). It also checks the file features other
+spreadsheet apps rely on. The workbook was opened in Apple Numbers (2026-12-08): all 7,483 formulas
+imported, answers are pop-up menus, verdict colours show, no warnings appear, and rows typed into a blank
+team tab produced the same verdicts and summary counts as the test. Run the test after any change to the
+generator.
 
 ### Worked example: Secrets Management — HashiCorp Vault
 
-The *EXAMPLE* tab shows why one application needs several rows. No official CyberArk CPM plugin or PSM
-connector for HashiCorp Vault was found in the CyberArk documentation or Marketplace (searched
-2026-12-08; re-checked at G1).
+The *EXAMPLE* tab shows why one application needs several rows. HashiCorp Vault has no out-of-the-box CPM
+plugin or connection component in 14.6 (REF-2, REF-6, checked 2026-12-08). The Marketplace catalogue needs a
+CyberArk Technical Community login, so the CyberArk lead searches it at G1 before any build.
 
 | Row (admin accounts) | Key answers | Verdict | Why |
 |---|---|---|---|
 | Vault UI administrators logging in through LDAP with AD admin accounts | Web browser; AD account; extra field (auth-method drop-down) | **NO** — configure a web connector (T1); built-in Domain plugin | AD accounts are rotated by the built-in plugin, whatever the application |
 | Break-glass `userpass` administrator (exists only inside Vault) | Web browser; local account in the app; Application API | **YES: custom CPM plugin** (REST, 5–15 days) | Vault changes it through `POST /v1/auth/userpass/users/:username/password` ([HashiCorp docs](https://developer.hashicorp.com/vault/api-docs/auth/userpass)) |
-| Vault server OS root (6 RHEL nodes) | SSH; local server account; Linux/Unix | **NO** — built-in PSM for SSH and Unix via SSH plugin (T0) | Standard Linux |
+| Vault server OS root (6 RHEL nodes) | SSH; local server account; Linux/Unix | **NO** — built-in PSM for SSH and Unix plugin (T0) | Standard Linux |
 | Initial root token and unseal/recovery keys | Token or API key only; cannot be changed | **NOT FOR PSM** | Not passwords; Tier 0 offline custody (DEC-17) |
 
 The design lesson for the Secrets Management team: moving Vault administrators to LDAP/AD login removes
@@ -133,18 +142,37 @@ the need for a custom plugin for everyone except the break-glass `userpass` acco
 
 | Ref | Document |
 |---|---|
-| REF-1 | [CPM plugins — built-in platforms](https://docs.cyberark.com/pam-self-hosted/14.0/en/content/pasimp/setting-up-supported-platforms.htm) |
-| REF-2 | [CPM plugins for databases over ODBC](https://docs.cyberark.com/pam-self-hosted/latest/en/content/pasimp/odbcplugin.htm) |
-| REF-3 | [Create CPM plugins for web applications](https://docs.cyberark.com/pam-self-hosted/latest/en/content/plugins/cpm_webapplication.htm) |
-| REF-4 | [Create CPM plugins (Terminal Plugin Controller, .NET, C++)](https://docs.cyberark.com/plugins-pam-sh/latest/en/pam-sh/landing%20pages/lp-cpm-plugins/) |
-| REF-5 | [PSM connectors](https://docs.cyberark.com/pam-self-hosted-legacy/latest/en/content/pasimp/psm_connectors.htm) |
-| REF-6 | CyberArk Marketplace (certified and community plugins and connectors; customer login) |
-| REF-7 | [PAM Self-Hosted 14.6 release notes](https://docs.cyberark.com/pam-self-hosted/latest/en/content/release%20notes/rn-whatsnew14-6.htm) |
-| REF-8 | [HashiCorp Vault userpass auth API](https://developer.hashicorp.com/vault/api-docs/auth/userpass) |
+| REF-1 | [CPM plugins: out-of-the-box, Marketplace, and the C++/.NET/TPC engines for new plugins](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/setting-up-supported-platforms.htm) |
+| REF-2 | [Target account plugins: the out-of-the-box CPM plugin list](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/landing%20pages/lpbuiltinplugins.htm) |
+| REF-3 | [ODBC plugin (Database Credentials Management Framework)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/odbcplugin.htm) |
+| REF-4 | [Create CPM plugins for web applications](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/plugins/cpm_webapplication.htm) |
+| REF-5 | [PSM connectors (out-of-the-box, Marketplace, Custom Universal Connectors)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/psm_connectors.htm) |
+| REF-6 | [Connection components: the out-of-the-box PSM and PSM for SSH list](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasref/options%20-%20connection%20components.htm) |
+| REF-7 | [Web applications for PSM (generic web connector, WebForm fields)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/psm_webapplication.htm) |
+| REF-8 | [CyberArk Marketplace](https://cyberark.my.site.com/mplace/s/) (catalogue needs a CyberArk Technical Community login) |
+| REF-9 | [PAM Self-Hosted 14.6 release notes (LTS)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/release%20notes/rn-whatsnew14-6.htm) |
+| REF-10 | [HashiCorp Vault userpass auth API](https://developer.hashicorp.com/vault/api-docs/auth/userpass) |
+| REF-11 | This attachment: tiers, effort, test scenarios and engineering standards |
 
-Pages marked *latest* can show a newer release: select 14.6 in the documentation's version selector before
-relying on a detail. Rows on the *Known products* tab marked "Confirm 14.6 package at G1" are re-checked
-against the Marketplace by the CyberArk lead at G1 [CA].
+Every CyberArk link is the version-pinned 14.6 page, read in a browser on 2026-12-08. The *Known products*
+tab was built from the 14.6 out-of-the-box lists (REF-2 plugins, REF-6 connection components). Out of the
+box in 14.6 are:
+
+- **Plugins:** Windows Domain, Windows Local Accounts, Unix, SSH Keys, Oracle Database, Microsoft SQL
+  Server, MySQL Server, SAP HANA, Sybase, Informix, Cisco Router, VMWare ESX/i and others.
+- **Connection components:** PSM-RDP, PSM-SQLServerMgmtStudio, PSM-SQLPlus, PSM-TOAD, PSM-VSPHERE,
+  PSMP-SSH and others.
+
+Not out of the box (Marketplace or custom):
+
+- PostgreSQL (ODBC plugin, REF-3);
+- network vendors other than Cisco;
+- vCenter SSO accounts;
+- iLO and iDRAC;
+- HashiCorp Vault.
+
+The Marketplace catalogue (REF-8) could not be read without a customer login. It is the one check left for
+the CyberArk lead at G1 [CA].
 
 ### Question background (CyberArk team)
 

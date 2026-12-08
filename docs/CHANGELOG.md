@@ -8,6 +8,50 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: verified 14.6 catalogue, tested in Apple Numbers
+
+The intake workbook's catalogue and references are now taken from the 14.6 documentation pages, read in a
+browser, instead of search snippets. The workbook has also been opened and filled in a real spreadsheet
+app.
+
+### Changed
+- **Known products** now records, for 13 products, the out-of-the-box 14.6 session component and CPM
+  plugin, each marked *Built-in* or *Not out-of-the-box*. Sources are the 14.6 *Target account plugins* and
+  *Connection components* lists. Examples:
+  - Microsoft SQL Server: PSM-SQLServerMgmtStudio and the SQL Server plugin, both built in.
+  - MySQL and SAP HANA: built-in plugins, but no session component.
+  - PostgreSQL: nothing out of the box; a plugin is built with the ODBC framework.
+  - Cisco: built-in Cisco Router plugin.
+  - vCenter: PSM-VSPHERE is built in, but there is no plugin for SSO accounts.
+  - HashiCorp Vault: nothing out of the box.
+- **Rules:**
+  - A built-in component or plugin on *Known products* gives a built-in verdict.
+  - A database with no built-in plugin gives "custom ODBC plugin".
+  - The unverified "Marketplace flag" override is removed. Every *YES* row lists REF-8, so the build starts
+    with a Marketplace search.
+- **References** REF-1–REF-11 are all version-pinned 14.6 pages (no more *latest* or 14.0 links). Added
+  *Target account plugins*, *Connection components* and *Web applications for PSM*. The Marketplace
+  catalogue needs a CyberArk Technical Community login and couldn't be read: the CyberArk lead checks it at
+  G1.
+
+### Fixed (found by opening the workbook in Apple Numbers)
+- **Drop-downs were lost outside Excel:** the list sources were written as `=Lists!…`. They are now plain
+  references, and every answer cell imports as a pop-up menu.
+- **Verdict colours were dropped** (formula-type rules). They are now *begins with* rules. *NOT FOR PSM* no
+  longer takes the *NO* colour.
+- **Formula warnings:** Numbers flags every `ISNUMBER(...)`. Those checks are now written as `IFERROR(SEARCH(..),0)>0`
+  and `COUNT(..)=2`.
+- **The reference column repeated REF-8.**
+
+### Verified
+- `test_intake_workbook.py`: 38 checks, all passing. They cover 18 edge cases, the session, plugin and
+  reference columns, the absence of `ISNUMBER`, the drop-down sources and the colour rule types.
+- In Apple Numbers:
+  - all 7,483 formulas import with no warnings;
+  - the EXAMPLE verdicts are correct;
+  - rows typed into a blank team tab (PostgreSQL → *YES: custom connector + custom plugin*, SQL Server →
+    *NO*, T0) give the same verdicts and summary counts as the test.
+
 ## 2026-12-08 — CyberArk PSM intake workbook: one tab per consuming team, automatic verdict
 
 Rebuilt the **Attachment H intake workbook** (`docs/cyberark-psm/attachment-h-intake-workbook.xlsx`) so one
