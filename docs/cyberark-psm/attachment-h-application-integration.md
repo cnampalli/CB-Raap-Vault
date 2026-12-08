@@ -177,19 +177,24 @@ browsed without a login) was searched on 2026-12-08 for each of these:
 
 | Product | Marketplace password plugin | Marketplace session component |
 |---|---|---|
-| PostgreSQL | [PostgreSQL](https://marketplace.idira.pan.dev/integrations/postgresql/) (ODBC; Trusted) | [PostgreSQL pgAdmin 4](https://marketplace.idira.pan.dev/integrations/postgresql-pgadmin-4/) (Community; pgAdmin 4 v9.x) |
-| MySQL | Built in (MySQL Server) | [MySQL Workbench](https://marketplace.idira.pan.dev/integrations/mysql-workbench/) (Trusted) |
+| PostgreSQL | [PostgreSQL](https://marketplace.idira.pan.dev/integrations/postgresql/) (ODBC; Trusted; CyberArk 9.1 or higher) | [PostgreSQL pgAdmin 4](https://marketplace.idira.pan.dev/integrations/postgresql-pgadmin-4/) (Community; pgAdmin 4 v9.x; no CyberArk version stated) |
+| MySQL | Built in (MySQL Server) | [MySQL Workbench](https://marketplace.idira.pan.dev/integrations/mysql-workbench/) (Trusted, supported by Oracle; guide written for CyberArk 10.x in 2019, no 14.x statement) |
 | SAP HANA | Built in (also [SAP HANA](https://marketplace.idira.pan.dev/integrations/sap-hana/), Certified, v21) | None found for a HANA client |
-| VMware vCenter | [VMWare vCenter Web 7 - CPM](https://marketplace.idira.pan.dev/integrations/vmware-vcenter-web-7-cpm/) (local accounts; Community) | Built in (PSM-VSPHERE) |
-| HPE iLO | [HP iLO - CPM](https://marketplace.idira.pan.dev/integrations/hp-ilo-cpm/) (Certified) | [HP iLO 5 - PSM](https://marketplace.idira.pan.dev/integrations/hp-ilo-5-psm/) (Trusted) |
-| Dell iDRAC | [Dell iDRAC](https://marketplace.idira.pan.dev/integrations/dell-idrac/) (Certified) | [Dell DRAC 9 - PSM](https://marketplace.idira.pan.dev/integrations/dell-drac-9-psm/) (Trusted) |
+| VMware vCenter | [VMWare vCenter Web 7 - CPM](https://marketplace.idira.pan.dev/integrations/vmware-vcenter-web-7-cpm/) (local accounts; Community; CyberArk 14 or higher) | Built in (PSM-VSPHERE) |
+| HPE iLO | [HP iLO - CPM](https://marketplace.idira.pan.dev/integrations/hp-ilo-cpm/) (Certified; CyberArk 9.1 or higher) | [HP iLO 5 - PSM](https://marketplace.idira.pan.dev/integrations/hp-ilo-5-psm/) (Trusted; CyberArk 10.2 or higher) |
+| Dell iDRAC | [Dell iDRAC](https://marketplace.idira.pan.dev/integrations/dell-idrac/) (Certified, v1.1.2; iDRAC 10 over SSH on the TPC engine; CyberArk 12 or higher) | [Dell DRAC 9 - PSM](https://marketplace.idira.pan.dev/integrations/dell-drac-9-psm/) (Trusted; CyberArk 10.2 or higher) |
 | HashiCorp Vault | **None** | **None** |
 
 *Certified* items are built and supported by CyberArk. *Trusted* items come from the vendor, and
 *Community* items from other contributors. All three count as "no custom build" in the workbook. A
-non-certified item is tier T1 and is proven in non-production first. The listings do not state their
-supported PAM versions. The CyberArk lead confirms 14.6 compatibility when downloading each item, which
-needs a customer login [CA].
+non-certified item is tier T1 and is proven in non-production first.
+
+**Supported PAM versions (checked 2026-12-08).** The versions above come from each listing's public
+implementation guide or readme (REF-8 *Resources*). Every guide that states a version says "X or higher",
+and every X is 14 or lower, so each covers 14.6. Two items state no version: the pgAdmin 4 readme, and the
+MySQL Workbench guide, which was written for CyberArk 10.x and uses a compiled dispatcher
+(PSMMySQLDispatcher.exe). Test both on 14.6 in non-production before use. Downloading the packages needs a
+customer login, so the CyberArk lead confirms the package version at download [CA].
 
 ### Question background (CyberArk team)
 

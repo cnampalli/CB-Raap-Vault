@@ -113,11 +113,13 @@ KNOWN = [
      'PSM-SQLPlus or PSM-TOAD', BUILT_IN, 'Oracle Database plugin', BUILT_IN, 'REF-2, REF-6'),
     ('MySQL', 'Database',
      'No custom build. Passwords: built-in MySQL Server plugin. Sessions: "MySQL Workbench" connection component '
-     'from the Marketplace (Trusted, by Oracle); a different MySQL client needs a custom connector.',
+     'from the Marketplace (Trusted, supported by Oracle). Its guide was written for CyberArk 10.x (2019) and '
+     'states no 14.x support: test it on 14.6 in non-production first. A different MySQL client needs a custom '
+     'connector.',
      'MySQL Workbench (Trusted)', MARKET, 'MySQL Server plugin', BUILT_IN, 'REF-2, REF-6, REF-8',
      MP + 'mysql-workbench/'),
     ('PostgreSQL', 'Database',
-     'No custom build. Passwords: "PostgreSQL" ODBC plugin from the Marketplace (Trusted). Sessions: "PostgreSQL '
+     'No custom build. Passwords: "PostgreSQL" ODBC plugin from the Marketplace (Trusted; CyberArk 9.1 or higher). Sessions: "PostgreSQL '
      'pgAdmin 4" connection component (Community, pgAdmin 4 v9.x): test it in non-production first.',
      'PostgreSQL pgAdmin 4 (Community)', MARKET, 'PostgreSQL ODBC plugin (Trusted)', MARKET,
      'REF-2, REF-3, REF-6, REF-8', MP + 'postgresql/ ; ' + MP + 'postgresql-pgadmin-4/'),
@@ -134,17 +136,18 @@ KNOWN = [
      'PSMP-SSH', BUILT_IN, 'VMWare ESX/i plugin', BUILT_IN, 'REF-2, REF-6'),
     ('VMware vCenter (vSphere Client)', 'Virtualisation',
      'No custom build. Sessions: built-in PSM-VSPHERE. Passwords: "VMWare vCenter Web 7 - CPM" plugin for vCenter '
-     'local accounts (Marketplace, Community, Web Application CPM Plugin Framework): test it in non-production '
+     'local accounts (Marketplace, Community, CyberArk 14 or higher, Web Application CPM Plugin Framework): test it in non-production '
      'first. AD-joined admins use the built-in Domain plugin.',
      'PSM-VSPHERE', BUILT_IN, 'VMWare vCenter Web 7 - CPM (Community)', MARKET, 'REF-2, REF-6, REF-8',
      MP + 'vmware-vcenter-web-7-cpm/'),
     ('HPE iLO', 'Out-of-band management',
-     'No custom build. Passwords: "HP iLO - CPM" (Marketplace, Certified). Sessions: "HP iLO 5 - PSM" (Trusted; '
-     'iLO 4 also listed).',
+     'No custom build. Passwords: "HP iLO - CPM" (Marketplace, Certified, CyberArk 9.1 or higher). Sessions: '
+     '"HP iLO 5 - PSM" (Trusted, CyberArk 10.2 or higher; iLO 4 also listed).',
      'HP iLO 5 - PSM (Trusted)', MARKET, 'HP iLO - CPM (Certified)', MARKET, 'REF-2, REF-6, REF-8',
      MP + 'hp-ilo-cpm/ ; ' + MP + 'hp-ilo-5-psm/'),
     ('Dell iDRAC', 'Out-of-band management',
-     'No custom build. Passwords: "Dell iDRAC" (Marketplace, Certified). Sessions: "Dell DRAC 9 - PSM" (Trusted; '
+     'No custom build. Passwords: "Dell iDRAC" (Marketplace, Certified, v1.1.2; its guide covers iDRAC 10 over SSH '
+     'on the TPC engine, CyberArk 12 or higher). Sessions: "Dell DRAC 9 - PSM" (Trusted, CyberArk 10.2 or higher; '
      'DRAC 8 also listed).',
      'Dell DRAC 9 - PSM (Trusted)', MARKET, 'Dell iDRAC (Certified)', MARKET, 'REF-2, REF-6, REF-8',
      MP + 'dell-idrac/ ; ' + MP + 'dell-drac-9-psm/'),

@@ -8,6 +8,18 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: Marketplace PAM versions checked
+
+- Read each Marketplace item's public implementation guide or readme for the CyberArk versions it supports:
+  PostgreSQL ODBC 9.1+, vCenter Web 7 CPM 14+, HP iLO CPM 9.1+, HP iLO 5 PSM 10.2+, Dell iDRAC CPM 12+
+  (v1.1.2, iDRAC 10 over SSH on the TPC engine), Dell DRAC 9 PSM 10.2+. All are "or higher" and at or below
+  14, so they cover 14.6.
+- No version stated: pgAdmin 4 (readme) and MySQL Workbench (guide written for CyberArk 10.x in 2019, uses a
+  compiled dispatcher). Both are flagged "test on 14.6 in non-production first".
+- MySQL Workbench is listed "By: Community", certification Trusted, supported by Oracle.
+- Known products guidance and Attachment H's Marketplace table now carry these versions; the 52 checks still
+  pass.
+
 ## 2026-12-08 — CyberArk PSM intake workbook: tested in Google Sheets
 
 - Excel is not installed here, so Google Sheets stood in for it. The regression-test copy of the workbook
