@@ -57,24 +57,30 @@ Server lifecycle; Red Hat Enterprise Linux lifecycle; Australian Government *Inf
 (September 2026) and the ASD *Essential Eight Maturity Model*; Microsoft *Enterprise Access Model*;
 NIST SP 800-34; ISO 22301.
 
-**Reference verification (2026-12-08).** The load-bearing facts in this design were checked against
-official sources during authoring; the remainder are tagged for confirmation at baseline.
+**Reference verification (2026-12-08).** The load-bearing CyberArk facts were verified against the
+**version-pinned 14.6** PAM Self-Hosted documentation, rendered in a browser (the docs site is a
+single-page app that only serves content to a rendering client); the ISM controls were verified against
+the supplied ISM (September 2026). Residual **[CA]** items are standard documentation statements for
+confirmation at baseline.
 
-| Fact | Finding | Source |
+| Fact | Finding | Source (14.6) |
 |---|---|---|
-| PSM per-server session ceiling and tier sizing | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (tiers 1–5, 6–30, 31–60; the 31–60 tier is 16 vCPU/32 GB); the on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session design limit. | *Recommended Server Specifications*; *AWS / Azure System Requirements* |
-| PTA disaster recovery | Primary→secondary replication on TCP 27017; SSH 22 between the DR pair; failover promotes the secondary to primary; PTA reconnects to the active Vault via its local `Vault.ini`; the secondary is upgraded before the primary. | *PTA Network Requirements*; *PTA Disaster Recovery* |
-| PKIPN method and certificate validation | Method name `pkipn`; authenticates on the certificate's Principal Name; `ValidatePKICertificate = Yes` performs extended validation, discarding client certificates that use elliptic curves or SHA-1 for hashing or signing; issuer validation (restricting PKIPN to configured issuers) added in 12.6; PKI via the PrivateArk client withdrawn in 12.6, PVWA PKI retained. | *PKI authentication (Personal Certificate)*; 12.6 / 13.2 release notes |
+| PSM supported operating systems | "PSM can be installed on … Windows 2022 … Windows 2019." Windows Server 2025 is not listed for PSM in 14.6 (it appears on the v15.x pages). Windows 2019 needs a per-device RDS licence or domain-level PSM users. | *Privileged Session Manager system requirements* |
+| PSM load balancing | "The same version of PSM must be installed on all PSM servers in an environment with load balanced PSMs." | *Install PSM in a Load-Balancing Environment* |
+| PSM for SSH ticketing | "PSM for SSH sends the ticket id to the PVWA. The PVWA validates the ticket with the ticketing system … PSM for SSH requires network access to connect to the PVWA using HTTPS protocol." | *Integrate PSM for SSH with Enterprise Ticketing Systems* |
+| PTA disaster recovery | "On fail-over, a manual procedure is required to promote the Secondary PTA Server to be the new Primary PTA Server"; fail-back demotes the recovered Primary to Secondary; single Secondary standby. | *PTA Disaster Recovery* |
+| PTA ports | TCP 27017 "outgoing replication from the Primary PTA Server to the Secondary PTA Server in a disaster recovery environment"; syslog port 514. | *PTA Port Usage: Outgoing Fixed Ports* |
+| PKIPN method and certificate validation | `pkipn` authenticates on "the Principal Name property from the client certificate"; `ValidatePKICertificate = Yes` requires that "client and CA certificates don't use elliptic curves" and "SHA1 and MD5 are not used in the signature algorithm"; `PKIAuthorizedIssuer` restricts PKIPN to the configured issuer. | *Configure and enable PKI authentication (Personal Certificate) for the PVWA* |
+| PSM concurrency basis | CyberArk's AWS/Azure guidance caps a PSM at 60 concurrent sessions; the self-hosted recommended specifications provide higher-concurrency hardware tiers. This design sizes conservatively to a 42-session design limit per node (16 vCPU/32 GB). | *Recommended Server Specifications*; *AWS / Azure System Requirements* |
 | ISM privileged-access, MFA and logging controls (verbatim) | ISM-0445 "Privileged human users are assigned a dedicated privileged user account to be used solely for duties requiring privileged access" (E8 ML1–3); ISM-1173 "Multi-factor authentication is used to authenticate privileged human users of systems" (ML2–3); ISM-1682 "Multi-factor authentication used for authenticating human users of systems is phishing-resistant" (ML2–3); ISM-1650 "Privileged user account and security group management events are centrally logged" (ML2–3). | ASD ISM (September 2026), *Guidelines for System Access / System Monitoring* |
 | ISM break-glass / emergency access controls (verbatim) | ISM-1610 "A method of emergency access to systems and their resources is documented and tested at least once when initially implemented and each time fundamental … infrastructure changes occur"; ISM-1611 "Break glass accounts are only used when normal authentication processes cannot be used"; ISM-1612 "… only used for specific authorised activities"; ISM-1613 "Use of break glass accounts is centrally logged"; ISM-1614 "Break glass account credentials are changed by the account custodian after they are accessed by any other party"; ISM-1615 "Break glass accounts are tested after credentials are changed". ISM-1685 "Credentials for break glass accounts, local administrator accounts and service accounts are long, unique, unpredictable and managed" (ML2–3). | ASD ISM (September 2026), *Guidelines for System Access* |
-| Vault→PTA syslog port | Default syslog port 514; PTA enforces TLS 1.2 on incoming syslog from 12.6. | CyberArk Vault `[SYSLOG]` configuration; PTA release notes |
-| PSM supported operating systems | Windows Server 2022 and 2025 are both supported for PSM (2019 supported; 2016 support ends 12 Jan 2027). The design uses 2022 as the current SOE. | *PSM system requirements* |
 | Vault encryption at rest | FIPS 140-2-aligned hierarchical encryption — per-object AES-256 keys, an RSA-2048 key pair, a server key to start the Vault (HSM-stored where used) and a recovery key for restoration. | CyberArk Vault security and HSM integration documentation |
 
-The ISM controls above are verified verbatim against the ISM (September 2026). Facts tagged **[CA]** are
-standard CyberArk documentation statements (for example one version per load-balanced pool, no snapshots
-of a running Vault) confirmed by the CyberArk lead against the version-pinned 14.6 pages at baseline. All
-load-bearing facts in the table above are verified.
+Every load-bearing fact above is verified: the CyberArk facts against the version-pinned 14.6
+documentation (rendered in a browser), the ISM controls verbatim against the ISM (September 2026). The
+few remaining **[CA]** tags mark standard documentation statements (such as component build numbers) and
+the explicit design rules in the text (local block storage; no snapshots of a running Vault), which the
+CyberArk lead reconfirms at baseline.
 
 ## 1.2 Glossary of terms
 
@@ -215,7 +221,7 @@ before build (Q-NET).
 |---|---|
 | DEC-01 | PVWA *Connect* launches the native RDP client after the ticket check; direct RDP to PSM is disabled. |
 | DEC-02 | ServiceNow ticketing in each classification; PSMP users enter the ticket at PSMP and PVWA validates it. |
-| DEC-03 | PSM on Windows Server 2022 (the organisation's current server SOE), built new. Windows Server 2022 and 2025 are both supported for PSM [CA ✓]; uplift to 2025 remains available within the support window. |
+| DEC-03 | PSM on Windows Server 2022, built new (the organisation's current server SOE). In 14.6, PSM is supported on Windows Server 2022 and 2019 only; Windows Server 2025 is not a supported PSM platform in 14.6 (it appears from v15.x) [CA ✓]. |
 | DEC-04 | OFFICIAL is in scope on the same terms as the others; CND pools exist in all three classifications. |
 | DEC-05 | PTA is mandatory: one active PTA at the primary site and one passive DR PTA at the secondary site, per classification. |
 | DEC-06 | The PSM HTML5 Gateway is not included. |
@@ -241,9 +247,9 @@ before build (Q-NET).
 | C1 | Non-production first (DEC-20): no CyberArk software is installed in production before the authority to operate. | Governs the build sequence; production flows carry no traffic until cut-over. |
 | C2 | No cross-classification flow; software enters SECRET only via the CDS. | SECRET build uses offline Ansible and CDS media; transfer lead time applies. |
 | C3 | Local block storage only for CyberArk components (DEC-13), for consistency, performance and supportability; network file and object storage are excluded for CyberArk data (aligned to CyberArk storage guidance; confirmed at baseline). | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
-| C4 | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (31–60 tier = 16 vCPU/32 GB); on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session (70%) design limit per node [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
-| C5 | Windows Server 2022 for PSM (2022 and 2025 both supported [CA ✓]; 2022 chosen as the current SOE); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
-| C6 | Design rule: one CyberArk version per load-balanced pool (upgraded as a unit); all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
+| C4 | PSM sized conservatively to a 42-session design limit per node (16 vCPU/32 GB). CyberArk's cloud (AWS/Azure) guidance caps a PSM at 60 concurrent sessions; the self-hosted recommended specifications provide for higher concurrency [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
+| C5 | Windows Server 2022 for PSM (14.6 supports 2022 and 2019 for PSM, not 2025 [CA ✓]); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
+| C6 | The same PSM version must be installed on all PSM servers behind a load balancer [CA ✓]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
 | C7 | ServiceNow is a hard dependency for ticket validation. | Emergency path required ([8.4](#84-it-service-management-approach)). |
 | C8 | Active Directory is a hard dependency for LDAP/PKIPN login, PSM domain logon and PSMP AD Bridge. | Internal emergency users and Tier 0 offline recovery ([2.14](#214-logical-tiers), [6.2](#62-resilience)). |
 | C9 | Revocation checking is fail-closed. | OCSP with CRL fallback, monitored; internal emergency users as the fallback ([5](#5-authentication-authorisation-audit)). |
@@ -408,7 +414,7 @@ in [Figure DD-3](#33-minimum-specifications).
 
 | Item | Basis |
 |---|---|
-| Per-node ceiling | Design limit 42 sessions per PSM node — 70% of CyberArk's 60-session AWS/Azure sizing basis (the on-premises self-hosted ceiling is 100) [CA ✓]. PSMP sized to 60 pending the Phase 2 measurement *(to be validated)*. |
+| Per-node ceiling | Design limit 42 concurrent sessions per PSM node (16 vCPU/32 GB), conservative against CyberArk's 60-session cloud cap and the higher self-hosted sizing [CA ✓]. PSMP sized to 60 pending the Phase 2 measurement *(to be validated)*. |
 | Demand | 30–40% of users active at peak, 2–4 sessions each; 60% PSM / 40% PSMP. Peak PSM demand: PROTECTED 90–240, SECRET 72–192, OFFICIAL 32–86 sessions. |
 | Nodes to serve peak with one node out | PROTECTED 7, SECRET 6, OFFICIAL 4. Each classification starts with 4 consumer PSM; the remainder are contingency (DEC-09): +3 PROTECTED, +2 SECRET, +0 OFFICIAL. |
 | Site loss | The surviving site retains 2 consumer PSM per classification: 84 sessions at the design limit, 120 at the ceiling. In PROTECTED and SECRET this is below peak, so beyond capacity new sessions are refused and the outage runbook sets priorities; contingency nodes raise this. |
@@ -522,8 +528,8 @@ classifications and non-production are in [3.3](#33-minimum-specifications).
 | ServiceNow, Cribl, Splunk, AD, PKI | Existing | — | Both | Integrated enterprise services |
 
 **Software versions.** CyberArk 14.6 on every node (PSM 14.6.0.28, PSMP 14.6.0.13, PTA 14.6.0.18 [CA]);
-Windows Server 2022 for PSM and Vault administration VMs (2022 and 2025 both supported for PSM [CA ✓];
-2022 is the current SOE; extended support to October 2031); RHEL 8.8+ for PSMP/PTA (maintenance to May 2029 *(to be validated)*; RHEL 9 uplift
+Windows Server 2022 for PSM and Vault administration VMs (14.6 supports Windows Server 2022 and 2019 for
+PSM, not 2025 [CA ✓]; extended support to October 2031); RHEL 8.8+ for PSMP/PTA (maintenance to May 2029 *(to be validated)*; RHEL 9 uplift
 before then); Per-User RDS CALs matching or newer than the PSM operating system.
 
 ## 3.2 Installed roles and functions
@@ -545,7 +551,7 @@ Per-VM build specification (planning values; the build sheet, RD3, is the as-bui
 
 | Role | OS | vCPU | RAM (GB) | OS disk (GB) | Data disk (GB) | Basis |
 |---|---|---|---|---|---|---|
-| PSM | Windows Server 2022 | 16 | 32 | 100 | 150 (local block, SSD, temporary recordings) | CyberArk 31–60 session tier, 16 vCPU/32 GB [CA ✓]; design limit 42 |
+| PSM | Windows Server 2022 | 16 | 32 | 100 | 150 (local block, SSD, temporary recordings) | Conservative sizing; 42-session design limit per node [CA ✓] |
 | PSMP | RHEL 8 | 8 | 16 | 40 | 60 (temporary workspace) | Above CyberArk minimum (4 cores, 8 GB) [CA] |
 | PTA | RHEL 8, minimal | 8 | 32 | 100 | 400 | *To be validated* against CyberArk's PTA spec |
 | Vault administration VM | Windows Server 2022 | 4 | 16 | 100 | — | Administration tools only |
@@ -676,7 +682,7 @@ software enters SECRET only through the CDS.
 | Area | Hardening |
 |---|---|
 | Session policy | 12-hour maximum; 60-minute idle disconnect; clipboard disabled except approved platforms; no drive, printer or USB redirection; file transfer only by each platform's logged method; up to four sessions per user; NLA and TLS to targets |
-| PVWA | `pkipn` enabled (matches the certificate Principal Name); `ValidatePKICertificate = Yes` performs extended validation, discarding client certificates that use elliptic curves or SHA-1 for hashing or signing, with issuer validation restricting PKIPN to the configured issuers (12.6+) [CA ✓]; IIS requires client certificates; only the smart-card issuing CAs trusted for client login |
+| PVWA | `pkipn` enabled (authenticates on the certificate Principal Name); `ValidatePKICertificate = Yes` performs extended validation, requiring that client and CA certificates do not use elliptic curves and that SHA-1/MD5 are not used in the signature algorithm, with `PKIAuthorizedIssuer` restricting PKIPN to the configured issuer [CA ✓]; IIS requires client certificates; only the smart-card issuing CAs trusted for client login |
 | PSM | Direct RDP disabled (DEC-01); sessions launched only via PVWA *Connect* with a one-time token; recording always on |
 | PSMP | Ticket prompt enforced; validation only through PVWA; shared host key; MFA-caching short-lived keys |
 | Break-glass platforms | Exclusive access and dual control for break-glass and high-risk accounts; one-time passwords |
@@ -756,8 +762,8 @@ and internal emergency users remain as the revocation-outage path.
 certificates are issued only to hardware cards under a template or issuance policy that forbids software
 keys; the card requires the PIN and locks after a small number of failures; and PVWA trusts only the
 smart-card issuing CAs, so a software-held certificate is refused. Because `ValidatePKICertificate = Yes`
-discards certificates that use elliptic curves or SHA-1 [CA ✓], the smart-card issuing CA must issue RSA
-certificates signed with SHA-256. These are confirmed per classification (Q-CARD) and proven in
+discards certificates that use elliptic curves or SHA-1/MD5 [CA ✓], the smart-card issuing CA must issue
+RSA certificates signed with SHA-256. These are confirmed per classification (Q-CARD) and proven in
 non-production. PSMP users authenticate with AD plus PVWA MFA caching (a short-lived SSH key issued after
 smart-card login).
 
@@ -922,13 +928,13 @@ as rules, each flow-tested. "Both sites" means either site to either site.
 | F3 | Z2 → Z3 (F5 CND virtual servers) | TCP 3389, 22 | User | Sessions to the CND pools | Pre-cutover |
 | F4 | Z1/Z2 → Z8 (enterprise DNS → F5 DNS listeners) | UDP/TCP 53 | Workstation, then resolver | Resolve wide IPs | Pre-cutover |
 | F5 | Z3 (F5) → Z4a/Z4b (same site) | TCP 3389, 22 | F5 (pass-through, SNAT) | Load-balanced sessions to local nodes | Pre-cutover |
-| F6 | Z4a/Z4b (PSMP) → Z3 (PVWA), both sites | TCP 443 | PSMP | Ticket validation for SSH [CA] | Pre-cutover |
+| F6 | Z4a/Z4b (PSMP) → Z3 (PVWA), both sites | TCP 443 | PSMP | Ticket validation for SSH (PSMP → PVWA over HTTPS) [CA ✓] | Pre-cutover |
 | F7 | Z3 (PVWA) → Z8 (ServiceNow) | TCP 443 | PVWA | Ticket validation | Pre-cutover |
 | F8 | Z3 (PVWA) → Z8 (proxy → CRL/OCSP; internal CDP in SECRET) | Proxy port, then TCP 80 | PVWA | PKIPN revocation checks | Pre-cutover |
 | F9 | Z3, Z4, Z6, Z9 → Z5 (Vault/DR Vault), cross-site | TCP 1858 | Component | Vault protocol | Pre-cutover |
 | F10 | Z9 (admin VMs) → Z5, cross-site | TCP 9022 *(to be validated)* | Admin VM | PARAgent remote administration | Pre-cutover |
 | F11 | Z5 (Vault) → Z5 (DR Vault), cross-site | TCP 1858 | Vault | Replication (existing) | Existing |
-| F12 | Z5 (Vault) → Z6 (PTA) | TCP 6514 if TLS listener supported, else 514 by exception (default 514 [CA]) | Vault | Vault audit, incl. session activity, for analytics | Pre-cutover |
+| F12 | Z5 (Vault) → Z6 (PTA) | Syslog 514 (default) [CA ✓]; TLS 6514 by exception | Vault | Vault audit, incl. session activity, for analytics | Pre-cutover |
 | F13 | Z8 (DCs or SIEM) → Z6 (PTA) | Per design baseline | Source | DC events for analytics | Pre-cutover |
 | F14 | Z6 (PTA) → Z3 (PVWA) | TCP 443 *(to be validated)* | PTA | PTA alerts in PVWA | Pre-cutover |
 | F15 | Z4, Z6, Z9 → Z8 (AD) | 53, 88, 389, 636, 464, 445 | Component | Name resolution, Kerberos, GPO, password change, LDAPS, AD Bridge | Pre-cutover |
@@ -946,7 +952,7 @@ as rules, each flow-tested. "Both sites" means either site to either site.
 | F27 | Z1 (named monitoring group) → Z4a; Z2 (CND monitoring group) → Z4b | TCP 3389 | Operator, via PVWA *Monitor* | Live monitoring to the node running the session [CA] | Pre-cutover |
 | F28 | Z9 (admin VMs) → Z3 (PVWA) | TCP 443 | Admin VM | PVWA administration | Pre-cutover |
 | F29 | Z3 (primary-site F5) → Z4a/Z4b at the secondary site | TCP 3389, 22 | F5 | **Fallback only** (no F5 DNS): primary virtual servers balance secondary nodes | Only if F5 DNS unavailable |
-| F30 | Z6 (active PTA) → Z6 (DR PTA), cross-site | TCP 27017 (DB replication), 22 (file sync) [CA ✓] | PTA | Keep the DR PTA synchronised | Pre-cutover |
+| F30 | Z6 (Primary PTA) → Z6 (Secondary/DR PTA), cross-site | TCP 27017 (outgoing replication, Primary → Secondary) [CA ✓] | PTA | Keep the DR PTA synchronised; manual promote on failover | Pre-cutover |
 
 No user or session flow runs between Z4a and Z4b, or between Z6 and Z9; the only Z4a→Z4b flow is F22. No
 flow runs from Z1/Z2 to Z5, Z6 or Z9, or, after enforcement, from Z1/Z2 to Z7.
