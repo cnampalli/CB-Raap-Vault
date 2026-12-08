@@ -8,6 +8,28 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM detailed design completed: supporting documents
+
+Completed the **CyberArk PSM / PSMP / PTA / PKIPN** design package under `docs/cyberark-psm/`. The
+Detailed Design referenced a set of supporting documents (RD1–RD11) as the artefacts that realise and
+prove it; most did not yet exist. Produced the missing ones so the package is self-consistent and the
+Detailed Design's reference list now resolves end to end.
+
+### Added
+- **[High-level Design](cyberark-psm/high-level-design.md)** (RD1) — architecture-level view between the Impact Assessment and the Detailed Design: drivers, target architecture, principles, key decisions, NFRs.
+- **[Attachment A — Firewall and flow matrix](cyberark-psm/attachment-a-firewall-matrix.md)** (RD2) — the authoritative, implementable firewall/F5 rule set: every design flow F1–F30 and the non-production mirror expanded to rule IDs with address/service objects, batching per gate, deny sentinels, and a flow-test reference. Realises DD §8.2.
+- **[Attachment B — Build sheet](cyberark-psm/attachment-b-build-sheet.md)** (RD3) — the as-built record template per VM, per-role planned specs, and the VM/manual-step/deviation registers. Records DD §3.
+- **[Attachment C — Capacity model](cyberark-psm/attachment-c-capacity-model.md)** (RD4) — the demand model, per-node ceiling, N+1 node counts, site-loss behaviour, scale-out trigger and recording-storage growth math behind DD §2.13 and §3.3.
+- **[Attachment D — ServiceNow integration specification](cyberark-psm/attachment-d-servicenow-integration.md)** (RD5) — eligible ticket types/states, the ServiceNow-side eligibility flag, PVWA/PSMP checks, the emergency path, failure handling and test tickets. Realises DD §8.4.
+- **[Attachment E — SIEM use-case catalogue](cyberark-psm/attachment-e-siem-use-cases.md)** (RD6) — 20 detections (E01–E20) with source, detection logic, severity, response and ISM mapping; core/full/deferred phasing; the data-source and client-address-join design. Realises DD §4.6.
+- **[Attachment G — Test strategy and plans](cyberark-psm/attachment-g-test-strategy.md)** (RD8) — the non-production campaign and the PVT: functional, security, HA/DR, performance, flow and operational test tables with IDs cross-referenced from A/D/E/F/H, a traceability summary, and the test-summary-report definition (the G3 evidence for the authority to operate).
+- **[Security annex — SRA and SSP control matrix](cyberark-psm/security-annex-sra-ssp.md)** (RD10) — statement of applicability (ISM controls verified verbatim), the inherited/shared/this-system responsibility matrix, the risk register with residuals, and the per-classification SSP skeleton. Expands DD §4.7.
+- **[Folder README](cyberark-psm/README.md)** — reading order, the full document set with owners, how the documents fit together, and the diagram/tool inventory.
+
+### Changed
+- **Detailed Design** reference list (§1.1): RD1–RD10 rows now link to the documents above (previously plain text).
+- **Attachments F and H**: cross-links to the now-created sibling attachments (B, G, and F↔G).
+
 ## 2026-11-17 — CyberArk PVWA PKIPN certificate login
 
 Added **`docs/cyberark-pvwa-pkipn/`**: set up and troubleshoot PVWA **PKIPN** login on CyberArk

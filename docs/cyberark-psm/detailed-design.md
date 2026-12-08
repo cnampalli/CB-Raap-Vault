@@ -36,16 +36,16 @@ HA/DR test case, Q open item.
 
 | Ref | Document | Owner |
 |---|---|---|
-| RD1 | High-level design | CyberArk architect |
-| RD2 | Attachment A — Firewall and flow matrix (realises [8.2](#82-data-flows)) | Network manager |
-| RD3 | Attachment B — Build sheet (as-built record of each VM) | CyberArk architect |
-| RD4 | Attachment C — Capacity model | CyberArk architect |
-| RD5 | Attachment D — ServiceNow integration specification | CyberArk lead / ServiceNow team |
-| RD6 | Attachment E — SIEM use-case catalogue | SIEM lead |
+| RD1 | [High-level design](high-level-design.md) | CyberArk architect |
+| RD2 | [Attachment A — Firewall and flow matrix](attachment-a-firewall-matrix.md) (realises [8.2](#82-data-flows)) | Network manager |
+| RD3 | [Attachment B — Build sheet](attachment-b-build-sheet.md) (as-built record of each VM) | CyberArk architect |
+| RD4 | [Attachment C — Capacity model](attachment-c-capacity-model.md) | CyberArk architect |
+| RD5 | [Attachment D — ServiceNow integration specification](attachment-d-servicenow-integration.md) | CyberArk lead / ServiceNow team |
+| RD6 | [Attachment E — SIEM use-case catalogue](attachment-e-siem-use-cases.md) | SIEM lead |
 | RD7 | [Attachment F — Platform, Safe, role, CPM and connection-component baseline](attachment-f-baseline.md) | CyberArk architect |
-| RD8 | Attachment G — Test strategy and plans | Test lead |
+| RD8 | [Attachment G — Test strategy and plans](attachment-g-test-strategy.md) | Test lead |
 | RD9 | [Attachment H — Application integration intake and custom connector guide](attachment-h-application-integration.md) | CyberArk lead |
-| RD10 | Security risk assessment and system security plan (per classification) | Security lead |
+| RD10 | [Security risk assessment and system security plan](security-annex-sra-ssp.md) (per classification) | Security lead |
 | RD11 | *PVWA Certificate Authentication (PKIPN) Guide* and the [PKIPN build runbook](../cyberark-pvwa-pkipn/README.md) | CyberArk lead |
 
 **External references.** CyberArk PAM Self-Hosted 14.6 documentation — system requirements (PSM, PSM for

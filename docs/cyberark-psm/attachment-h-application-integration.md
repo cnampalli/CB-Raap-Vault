@@ -115,7 +115,7 @@ The allowance is re-based at G1.
 ## Test scenarios for custom connectors and plugins
 
 Every T1–T3 connector and every custom CPM plugin passes these scenarios in non-production before the test
-summary report (G3). They become rows in the test plans (Attachment G).
+summary report (G3). They become rows in the test plans ([Attachment G](attachment-g-test-strategy.md)).
 
 **Login and credentials**
 - Successful login with a valid ticket.
@@ -167,7 +167,7 @@ summary report (G3). They become rows in the test plans (Attachment G).
 | Marketplace first | A custom build starts only after the CyberArk lead confirms no supported Marketplace or vendor component exists (Q58). |
 | Source control | All connector scripts, plugin code and configuration are in version control, peer-reviewed before use. |
 | Security review | The Security lead reviews each custom connector for credential handling and breakout before G3. |
-| Packaging | Each item is packaged into the Ansible role, so that every node is built identically (Attachment F). |
+| Packaging | Each item is packaged into the Ansible role, so that every node is built identically ([Attachment F](attachment-f-baseline.md)). |
 | Executables | Compiled executables are signed and allowed by AppLocker by publisher or hash. |
 | Ownership | Each item has a named owner in the CyberArk team and an application contact. Support and upgrade regression are recorded in the runbooks (KD40). |
 | Documentation | Each item has a one-page record: purpose, tier, version, dependencies, test evidence and known limits. |
