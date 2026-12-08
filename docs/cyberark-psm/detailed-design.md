@@ -22,8 +22,8 @@ engineer can deliver it from this document alone.
 documentation during authoring (2026-12-08); the checks are recorded in
 [1.1](#11-reference-documents). **[CA]** marks a CyberArk documentation fact to be confirmed against the
 version-pinned 14.6 page before baseline. **[ISM]** cites an Australian Government *Information Security
-Manual* control (December 2026 release); verified numbers are listed in [1.1](#11-reference-documents),
-and those marked *(indicative)* are validated by the Security lead at baseline. *(to be validated)* marks
+Manual* control, verified verbatim against the ISM (September 2026) and listed in
+[1.1](#11-reference-documents). *(to be validated)* marks
 any other unconfirmed statement, with the confirming check named.
 
 **Identifier prefixes.** A assumption, C constraint, DEC design decision, DEP dependency, R risk,
@@ -61,7 +61,7 @@ environment, multiple PSM servers), integrations (ServiceNow ticketing, PSM for 
 control with ticketing, SIEM), PTA (disaster recovery, network and port requirements, Vault syslog
 forwarding), and PKI authentication (personal certificate), multiple-PVWA installation; Microsoft Windows
 Server lifecycle; Red Hat Enterprise Linux lifecycle; Australian Government *Information Security Manual*
-(December 2026) and the ASD *Essential Eight Maturity Model*; Microsoft *Enterprise Access Model*;
+(September 2026) and the ASD *Essential Eight Maturity Model*; Microsoft *Enterprise Access Model*;
 NIST SP 800-34; ISO 22301.
 
 **Reference verification (2026-12-08).** The load-bearing facts in this design were checked against
@@ -72,48 +72,39 @@ official sources during authoring; the remainder are tagged for confirmation at 
 | PSM per-server session ceiling and tier sizing | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (tiers 1–5, 6–30, 31–60; the 31–60 tier is 16 vCPU/32 GB); the on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session design limit. | *Recommended Server Specifications*; *AWS / Azure System Requirements* |
 | PTA disaster recovery | Primary→secondary replication on TCP 27017; SSH 22 between the DR pair; failover promotes the secondary to primary; PTA reconnects to the active Vault via its local `Vault.ini`; the secondary is upgraded before the primary. | *PTA Network Requirements*; *PTA Disaster Recovery* |
 | PKIPN method and certificate validation | Method name `pkipn`; authenticates on the certificate's Principal Name; `ValidatePKICertificate = Yes` performs extended validation, discarding client certificates that use elliptic curves or SHA-1 for hashing or signing; issuer validation (restricting PKIPN to configured issuers) added in 12.6; PKI via the PrivateArk client withdrawn in 12.6, PVWA PKI retained. | *PKI authentication (Personal Certificate)*; 12.6 / 13.2 release notes |
-| ISM privileged-access, MFA and logging controls | ISM-0445 (a dedicated privileged account used only for privileged duties); ISM-1173 (multi-factor authentication for privileged users); ISM-1682 (phishing-resistant multi-factor authentication); ISM-1650 (privileged account and security-group management events centrally logged). | ASD ISM (December 2026) *Guidelines for System Access / System Monitoring* |
-| ISM break-glass / emergency access controls | ISM-1611 (used only when normal authentication cannot be used); ISM-1612 (specific authorised activities); ISM-1613 (use centrally logged); ISM-1614 (emergency access documented and tested); ISM-1615 (tested after credentials change). Numbering has shifted across releases (ISM-1612 was a logging control in 2023), so exact IDs are confirmed against the current release. | ASD ISM *Guidelines for System Access* |
+| ISM privileged-access, MFA and logging controls (verbatim) | ISM-0445 "Privileged human users are assigned a dedicated privileged user account to be used solely for duties requiring privileged access" (E8 ML1–3); ISM-1173 "Multi-factor authentication is used to authenticate privileged human users of systems" (ML2–3); ISM-1682 "Multi-factor authentication used for authenticating human users of systems is phishing-resistant" (ML2–3); ISM-1650 "Privileged user account and security group management events are centrally logged" (ML2–3). | ASD ISM (September 2026), *Guidelines for System Access / System Monitoring* |
+| ISM break-glass / emergency access controls (verbatim) | ISM-1610 "A method of emergency access to systems and their resources is documented and tested at least once when initially implemented and each time fundamental … infrastructure changes occur"; ISM-1611 "Break glass accounts are only used when normal authentication processes cannot be used"; ISM-1612 "… only used for specific authorised activities"; ISM-1613 "Use of break glass accounts is centrally logged"; ISM-1614 "Break glass account credentials are changed by the account custodian after they are accessed by any other party"; ISM-1615 "Break glass accounts are tested after credentials are changed". ISM-1685 "Credentials for break glass accounts, local administrator accounts and service accounts are long, unique, unpredictable and managed" (ML2–3). | ASD ISM (September 2026), *Guidelines for System Access* |
 | Vault→PTA syslog port | Default syslog port 514; PTA enforces TLS 1.2 on incoming syslog from 12.6. | CyberArk Vault `[SYSLOG]` configuration; PTA release notes |
 | PSM supported operating systems | Windows Server 2022 and 2025 are both supported for PSM (2019 supported; 2016 support ends 12 Jan 2027). The design uses 2022 as the current SOE. | *PSM system requirements* |
 | Vault encryption at rest | FIPS 140-2-aligned hierarchical encryption — per-object AES-256 keys, an RSA-2048 key pair, a server key to start the Vault (HSM-stored where used) and a recovery key for restoration. | CyberArk Vault security and HSM integration documentation |
 
-The break-glass control numbering (ISM-1611–1615) is confirmed from current ASD releases and control
-listings; the exact December 2026 wording is pending because the ASD release page was unavailable
-(HTTP 503) on repeated attempts during authoring, and is re-checked by the Security lead when the source
-is reachable. Remaining facts tagged **[CA]** are standard CyberArk documentation statements (for example
-one version per load-balanced pool, no snapshots of a running Vault) confirmed by the CyberArk lead
-against the version-pinned 14.6 pages at baseline. All load-bearing facts in the table above are verified.
+The ISM controls above are verified verbatim against the ISM (September 2026). Facts tagged **[CA]** are
+standard CyberArk documentation statements (for example one version per load-balanced pool, no snapshots
+of a running Vault) confirmed by the CyberArk lead against the version-pinned 14.6 pages at baseline. All
+load-bearing facts in the table above are verified.
 
 ## 1.2 Glossary of terms
 
 | Term | Meaning |
 |---|---|
 | Accreditation authority | The body that issues the authority to operate for a classification |
-| AD | Active Directory |
 | AD Bridge | Software that authenticates a Linux server's users against Active Directory |
 | Architecture forum | The design authority that endorses the HLD and this detailed design |
 | Authority to operate | The accreditation authority's approval to use the system in production at a classification, issued before any production installation |
-| BIA | Business impact analysis: sets the maximum tolerable downtime of each service |
 | Block storage | Storage presented to a server as a disk (a VM disk or SAN LUN) and formatted with a file system |
 | Break-glass | An emergency account for use when normal access fails |
-| CAB | Change advisory board |
-| CAL | Client Access Licence (RDS CAL: Remote Desktop Services CAL) |
 | CDS | Cross-domain solution: the approved path for moving files into SECRET |
-| CMDB | Configuration management database (ServiceNow) |
 | CND | Computer Network Defence team |
 | Connection component | How PSM opens a session to a target type (RDP, SSH, a database client, a web connector) |
 | CPM | Central Policy Manager: rotates and verifies credentials |
 | CRL / OCSP | Certificate revocation list / Online Certificate Status Protocol |
 | DSOC | The security operations centre that triages SIEM alerts |
 | DSRM | Directory Services Restore Mode: a domain controller's local recovery logon |
-| EDR | Endpoint detection and response |
 | Escrow | An offline copy of a Tier 1 credential, sealed for use when CyberArk is unavailable |
 | Essential Eight | The ASD baseline mitigation strategies, assessed in maturity levels |
 | F5 / BIG-IP | The load balancer platform |
 | F5 DNS (GTM) | F5 DNS-based global load balancing; a *wide IP* is a name it answers with the healthy sites' virtual servers |
 | LTM | F5 Local Traffic Manager: the per-site load balancer |
-| NLA | Network Level Authentication (RDP) |
 | OOB | Out-of-band management (for example iLO, iDRAC) |
 | PARAgent / PARClient | CyberArk tools for remote control and administration of the Vault |
 | PKIPN | PVWA certificate login using the Principal Name (UPN) in the certificate |
@@ -123,7 +114,6 @@ against the version-pinned 14.6 pages at baseline. All load-bearing facts in the
 | PTA | Privileged Threat Analytics |
 | PVT | Production verification test: the post-authority checks that need production's two sites and Vault pair |
 | PVWA | Password Vault Web Access: the CyberArk web portal |
-| RBAC | Role-based access control |
 | RDSH | Remote Desktop Session Host (the Windows role PSM uses) |
 | RTO / RPO | Recovery time objective / recovery point objective |
 | Safe | A Vault container for accounts, with its own permissions |
@@ -636,7 +626,7 @@ DCE.
 # 4. Security management
 
 Security controls are mapped to the ISM in [4.7](#47-ism-control-alignment-and-essential-eight-mapping).
-Inline ISM citations use the December 2026 control numbers.
+Inline ISM citations are verified against the ISM (September 2026).
 
 ## 4.1 TLS
 
@@ -714,7 +704,7 @@ software enters SECRET only through the CDS.
 | No standing privilege (DEC-18) | Privileged AD groups hold no permanent personal members; domain administration via vaulted accounts through PSM or time-bound membership; monthly attestation; changes alert DSOC | ISM-0445 (dedicated privileged account, used only for privileged duties); *restrict administrative privileges* (Essential Eight ML3) |
 | Privileged workstations (A9) | Only dedicated administration-workstation networks (Z1/Z2) may reach PVWA and the PSM/PSMP entry points (F1–F3) | *Secure administration*; privileged operating environment |
 | Segregation of duties | Administrators work only through PSM to the Vault admin VMs and cannot delete recordings or audit; Security reviews a monthly sample of administrator sessions; CyberArk administrators are not members of CND Safes | *Guidelines for Personnel Security*; *Guidelines for System Monitoring* |
-| Break-glass custody and assurance | ≥ 2 cleared custodians per site; no envelope opened alone; every opening logged with an incident ticket; Tier 0/Tier 1 logons alert DSOC; rotate-and-reseal after use; six-monthly "AD down"/"CyberArk down" tests; one register per classification | ISM-1611–1615 (used only when normal authentication is unavailable, for authorised activities, centrally logged, documented and tested, tested after credential change); numbering validated against the current release |
+| Break-glass custody and assurance | ≥ 2 cleared custodians per site; no envelope opened alone; every opening logged with an incident ticket; Tier 0/Tier 1 logons alert DSOC; rotate-and-reseal after use; six-monthly "AD down"/"CyberArk down" tests; one register per classification | ISM-1610 (documented and tested), ISM-1611 (only when normal authentication cannot be used), ISM-1612 (authorised activities only), ISM-1613 (centrally logged), ISM-1614 (custodian changes credentials after any other party's access), ISM-1615 (tested after credential change), ISM-1685 (long, unique, unpredictable, managed credentials) |
 
 ## 4.6 Auditing and log management
 
@@ -737,21 +727,20 @@ protected integrity.
 
 ## 4.7 ISM control alignment and Essential Eight mapping
 
-*(This subsection maps the design to the ISM. ISM-0445, ISM-1173, ISM-1682, ISM-1650 and the break-glass
-controls ISM-1611–1615 were verified against ASD sources during authoring (2026-12-08, see
-[1.1](#11-reference-documents)); exact control numbering is confirmed by the Security lead against the
-current ISM release at baseline. The full statement of applicability and the control-responsibility
-matrix — inherited, shared, this system — form part of the system security plan, RD10.)*
+*(This subsection maps the design to the ISM. The cited controls (ISM-0445, 1173, 1682, 1650, 1610–1615
+and 1685) are verified verbatim against the ISM (September 2026); see [1.1](#11-reference-documents). The
+full statement of applicability and the control-responsibility matrix — inherited, shared, this system —
+form part of the system security plan, RD10.)*
 
 | Security objective | Design element | ISM guideline / control | Responsibility |
 |---|---|---|---|
 | Restrict administrative privileges | Vaulted, brokered, recorded access; no standing privilege (DEC-18); privileged workstations (A9) | *Restrict administrative privileges* (Essential Eight ML3); ISM-0445 | This system |
 | Phishing-resistant MFA for privileged users | PKIPN smart-card login (DEC-15): hardware-only issuance, PIN with lockout, trust only smart-card issuing CAs | ISM-1173 (MFA for privileged users); ISM-1682 (MFA is phishing-resistant) | This system + PKI |
-| Credentials protected and rotated | Vault encryption; CPM rotation; credentials never shown; break-glass one-time passwords | *Guidelines for System Hardening* (authentication); *Guidelines for Database Systems* | This system |
+| Credentials protected and rotated | Vault encryption; CPM rotation; credentials never shown; break-glass one-time passwords | ISM-1685 (long, unique, unpredictable, managed credentials); *Guidelines for System Hardening* (authentication) | This system |
 | Privileged event logging and monitoring | Full source set to Splunk; DSOC use cases; PTA analytics; admin-session recording | *Guidelines for System Monitoring*; ISM-1650 | Shared: SIEM collects; this system defines use cases |
 | Network segmentation | Ten zones, default-deny, pass-through F5, SNAT (DEC-16) | *Guidelines for Networking* | This system + Network |
 | Transport and at-rest cryptography | ASD-approved TLS; Vault at-rest encryption; object-lock archive | *Guidelines for Cryptography* | This system |
-| Emergency (break-glass) access | Tiered custody (DEC-17); internal emergency users; split knowledge; six-monthly tests | ISM-1611–1615 (break-glass controls); numbering validated against the current release | This system |
+| Emergency (break-glass) access | Tiered custody (DEC-17); internal emergency users; split knowledge; six-monthly tests; custodian rotates after use; central DSOC logging | ISM-1610–1615 (emergency access documented/tested, used only when normal auth fails, authorised activities, centrally logged, custodian-changed after access, tested after change); ISM-1685 | This system |
 | Patching and currency | Node-by-node drain patching; vendor upgrade order; supported OS for the service life | *Patch operating systems / applications* (Essential Eight); *Guidelines for System Management* | Shared: Platform, CyberArk |
 | Data backup and recovery | Daily Vault backup; DR Vault; quarterly restore test; numeric RTO/RPO | *Regular backups* (Essential Eight); *Guidelines for System Management*; NIST SP 800-34 | This system |
 | Media handling and cross-domain | CDS into SECRET; classification-bound storage; object lock | *Guidelines for Data Transfers*; *Guidelines for Media* | Inherited + this system |
