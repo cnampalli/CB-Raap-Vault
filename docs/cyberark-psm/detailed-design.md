@@ -13,19 +13,18 @@
 
 ## About this document
 
-This detailed design is a standalone, implementable specification. A network engineer, security
-architect, enterprise architect or build engineer can deliver the solution from this document alone:
-every component, specification, zone, firewall flow, protocol, port, certificate, control and recovery
-procedure needed to build and accredit the platform is stated here.
+This detailed design is a standalone, implementable specification: every component, specification, zone,
+firewall flow, protocol, port, certificate, control and recovery procedure needed to build and accredit
+the platform is stated here, so a network engineer, security architect, enterprise architect or build
+engineer can deliver it from this document alone.
 
-**Source tags.** **[CA ✓]** marks a CyberArk fact confirmed against the current PAM Self-Hosted
-documentation and the 14.6 release notes on 2026-12-07; the author re-confirms each against the
-version-pinned 14.6 pages before the design is baselined, as those pages were not retrievable from the
-authoring environment. **[CA]** marks a CyberArk documentation fact to be confirmed against 14.6 before
-baseline. **[ISM]** cites an Australian Government *Information Security Manual* control; control numbers
-are those of the December 2026 release and are re-validated by the Security lead at baseline, as ISM
-numbering changes each release. *(to be validated)* marks a statement not yet confirmed, with the
-confirming check named.
+**Source tags.** **[CA ✓]** marks a CyberArk fact verified against the current CyberArk PAM Self-Hosted
+documentation during authoring (2026-12-08); the checks are recorded in
+[1.1](#11-reference-documents). **[CA]** marks a CyberArk documentation fact to be confirmed against the
+version-pinned 14.6 page before baseline. **[ISM]** cites an Australian Government *Information Security
+Manual* control (December 2026 release); verified numbers are listed in [1.1](#11-reference-documents),
+and those marked *(indicative)* are validated by the Security lead at baseline. *(to be validated)* marks
+any other unconfirmed statement, with the confirming check named.
 
 **Identifier prefixes.** A assumption, C constraint, DEC design decision, DEP dependency, R risk,
 F firewall flow, NP non-production flow, EX/IN external/internal interface, NFR non-functional
@@ -64,6 +63,21 @@ forwarding), and PKI authentication (personal certificate), multiple-PVWA instal
 Server lifecycle; Red Hat Enterprise Linux lifecycle; Australian Government *Information Security Manual*
 (December 2026) and the ASD *Essential Eight Maturity Model*; Microsoft *Enterprise Access Model*;
 NIST SP 800-34; ISO 22301.
+
+**Reference verification (2026-12-08).** The load-bearing facts in this design were checked against
+official sources during authoring; the remainder are tagged for confirmation at baseline.
+
+| Fact | Finding | Source |
+|---|---|---|
+| PSM per-server session ceiling and tier sizing | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (tiers 1–5, 6–30, 31–60; the 31–60 tier is 16 vCPU/32 GB); the on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session design limit. | *Recommended Server Specifications*; *AWS / Azure System Requirements* |
+| PTA disaster recovery | Primary→secondary replication on TCP 27017; SSH 22 between the DR pair; failover promotes the secondary to primary; PTA reconnects to the active Vault via its local `Vault.ini`; the secondary is upgraded before the primary. | *PTA Network Requirements*; *PTA Disaster Recovery* |
+| PKIPN method and certificate validation | Method name `pkipn`; authenticates on the certificate's Principal Name; `ValidatePKICertificate = Yes` performs extended validation, discarding client certificates that use elliptic curves or SHA-1 for hashing or signing; issuer validation (restricting PKIPN to configured issuers) added in 12.6; PKI via the PrivateArk client withdrawn in 12.6, PVWA PKI retained. | *PKI authentication (Personal Certificate)*; 12.6 / 13.2 release notes |
+| ISM privileged-access, MFA and logging controls | ISM-0445 (a dedicated privileged account used only for privileged duties); ISM-1173 (multi-factor authentication for privileged users); ISM-1682 (phishing-resistant multi-factor authentication); ISM-1650 (privileged account and security-group management events centrally logged). | ASD ISM (December 2026) *Guidelines for System Access / System Monitoring* |
+
+CyberArk facts tagged **[CA]** (for example the PTA default syslog listener, Windows Server 2025
+unsupported for PSM, Vault at-rest encryption) and ISM controls marked *(indicative)* (the break-glass
+controls ISM-1610–1615) are confirmed by the respective lead against the version-pinned source before the
+design is baselined.
 
 ## 1.2 Glossary of terms
 
@@ -122,18 +136,15 @@ NIST SP 800-34; ISO 22301.
 
 ## 2.1 Problem statement
 
-Privileged access today is predominantly direct — RDP, SSH, database and web connections made from jump
-hosts or administration workstations — and privileged credentials are known to, or retrievable by,
-administrators. Sessions are neither isolated, recorded nor tied to an approved change or incident, and
-correlation of privileged activity in the SIEM is partial. Break-glass accounts are inconsistently
-vaulted. The consequences are standing knowledge of privileged credentials, unattributable privileged
-activity, and weak detection of misuse and bypass. These are the conditions the ASD *Essential Eight*
-strategy "restrict administrative privileges" and the ISM privileged-access controls are intended to
-prevent.
-
-This solution removes standing knowledge of privileged credentials, requires an authorised ServiceNow
-ticket for every session, records every session, blocks and detects bypass, and does so resiliently and
-supportably across the three classifications.
+Privileged access today is predominantly direct — RDP, SSH, database and web connections from jump hosts
+or administration workstations — with credentials known to, or retrievable by, administrators; sessions
+are not isolated, recorded or tied to an approved change or incident; SIEM correlation is partial; and
+break-glass accounts are inconsistently vaulted. The consequences are standing knowledge of privileged
+credentials, unattributable privileged activity, and weak detection of misuse and bypass — the conditions
+the ASD *Essential Eight* "restrict administrative privileges" strategy and the ISM privileged-access
+controls exist to prevent. This solution removes standing credential knowledge, requires an authorised
+ServiceNow ticket for every session, records every session, blocks and detects bypass, and does so
+resiliently and supportably across the three classifications.
 
 ## 2.2 Current solution
 
@@ -241,7 +252,7 @@ before build (Q-NET).
 | C1 | Non-production first (DEC-20): no CyberArk software is installed in production before the authority to operate. | Governs the build sequence; production flows carry no traffic until cut-over. |
 | C2 | No cross-classification flow; software enters SECRET only via the CDS. | SECRET build uses offline Ansible and CDS media; transfer lead time applies. |
 | C3 | Local block storage only for CyberArk (DEC-13); the Vault does not support NFS/SMB/object storage for its data [CA]. | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
-| C4 | No more than 60 concurrent sessions per PSM [CA]; design limit 42 (70%). | Node and pool sizing, [2.13](#213-designed-capacity). |
+| C4 | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (31–60 tier = 16 vCPU/32 GB); on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session (70%) design limit per node [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
 | C5 | Windows Server 2022 for PSM (2025 unsupported for PSM [CA]); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
 | C6 | One CyberArk version per load-balanced pool [CA]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
 | C7 | ServiceNow is a hard dependency for ticket validation. | Emergency path required ([8.4](#84-it-service-management-approach)). |
@@ -283,15 +294,13 @@ non-production DR Vault and an isolated recovery host (CyberArk lead, Q-DR); rec
 ### 2.9.1 Architecture
 
 A privileged user on a dedicated administration workstation (Z1, or Z2 for CND) logs in to PVWA (Z3) with
-a smart card (PKIPN). For an RDP, database or web target the user selects an account, invokes *Connect*
-(which validates a ServiceNow ticket) and launches the native client against an F5 virtual server; the F5
-passes the connection through (SNAT, no decryption) to a consumer PSM node (Z4a), which injects a vaulted
-credential the user never sees, opens the session to the target (Z7), and records it. For an SSH target
-the user connects with their native SSH client to a PSMP node (Z4b) through the F5; PSMP prompts for the
-ticket, PVWA validates it, and PSMP opens the session with a short-lived key. CPM (Z6) rotates
-credentials; PTA (Z6) and Splunk detect misuse and bypass; the Vault and DR Vault (Z5) hold credentials,
-audit and recordings; the Vault administration VMs (Z9) are the sole administration path to the Vault.
-F5 DNS selects a site and an F5 LTM pair balances local nodes at each site.
+a smart card (PKIPN). For an RDP, database or web target the user invokes *Connect* (which validates a
+ServiceNow ticket) and launches the native client against an F5 virtual server; the F5 passes the
+connection through (SNAT, no decryption) to a consumer PSM node (Z4a), which injects a vaulted credential
+the user never sees, opens the session to the target (Z7) and records it. For an SSH target the user
+connects with their native SSH client to a PSMP node (Z4b) through the F5; PSMP prompts for the ticket,
+PVWA validates it, and PSMP opens the session with a short-lived key. Component roles and site selection
+are in [2.14](#214-logical-tiers) and [8.1](#81-network-configuration).
 
 ![DD-1 Logical solution architecture](dd-images/dd-fig01-logical-architecture.svg)
 
@@ -305,7 +314,7 @@ F5 DNS selects a site and an F5 LTM pair balances local nodes at each site.
 | Ticketing | CyberArk's ServiceNow integration on PVWA; a computed eligibility flag is read at connect time; PSMP validates through PVWA over 443. |
 | Session policy | 12-hour maximum; 60-minute idle disconnect; clipboard disabled except approved platforms; no drive, printer or USB redirection; file transfer only by each platform's logged method; NLA and TLS to targets; up to four sessions per user; video recording for PSM, keystroke recording for SSH. |
 | Platforms, Safes, roles | Per Attachment F (RD7); the tested non-production configuration is tagged as the production baseline and imported unchanged. |
-| PKIPN | `pkipn` method enabled; LDAP `UserLogonName` set to `userPrincipalName`; `ValidatePKICertificate = Yes`; IIS requires client certificates; TLS 1.3 negotiates client certificates post-handshake [CA ✓]. |
+| PKIPN | `pkipn` method enabled (authenticates on the certificate Principal Name); `ValidatePKICertificate = Yes` [CA ✓]; LDAP `UserLogonName` set to `userPrincipalName` [CA]; IIS requires client certificates; TLS 1.3 negotiates client certificates post-handshake [CA]. |
 | Load balancing | F5 DNS wide IPs (`psm`, `psmp`, `psm-cnd`, `psmp-cnd`), active-active, 30-second TTL, no DNS persistence; F5 LTM per site, one virtual server per service, TCP pass-through, SNAT, source-address persistence, TCP idle timeout ≥ 3,900 s. |
 
 ### 2.9.3 Authentication methods
@@ -377,10 +386,10 @@ cover the top ten queries. Indicative ongoing run cost is approximately 2.7–4.
 
 **Tier 0 governance of shared pools (DEC-19, R11).** Because the consumer pools serve Tier 0 targets
 (domain controllers, the Vault, PKI, hypervisors, backup) alongside lower tiers, every consumer node is
-governed as a Tier 0 asset: its own OU and GPOs; administered only by Tier 0 administrators through the
-Vault administration path; no lower-tier management agents or logon rights; patched within the Tier 0
-window; EDR in block mode; every interactive logon alerted to DSOC; monthly hardening re-check. A
-dedicated Tier 0 pool is held as the fallback if shared-pool governance is not accepted.
+governed as a Tier 0 asset: own OU and GPOs; administered only by Tier 0 administrators through the Vault
+administration path; no lower-tier management agents or logon rights; patched within the Tier 0 window;
+EDR in block mode; every interactive logon alerted to DSOC; monthly hardening re-check. A dedicated
+Tier 0 pool is held as the fallback.
 
 ## 2.12 Availability and performance needs
 
@@ -407,7 +416,7 @@ in [Figure DD-3](#33-minimum-specifications).
 
 | Item | Basis |
 |---|---|
-| Per-node ceiling | ≤ 60 concurrent sessions per PSM [CA]; design limit 42 (70%). PSMP sized to 60 pending the Phase 2 measurement *(to be validated)*. |
+| Per-node ceiling | Design limit 42 sessions per PSM node — 70% of CyberArk's 60-session AWS/Azure sizing basis (the on-premises self-hosted ceiling is 100) [CA ✓]. PSMP sized to 60 pending the Phase 2 measurement *(to be validated)*. |
 | Demand | 30–40% of users active at peak, 2–4 sessions each; 60% PSM / 40% PSMP. Peak PSM demand: PROTECTED 90–240, SECRET 72–192, OFFICIAL 32–86 sessions. |
 | Nodes to serve peak with one node out | PROTECTED 7, SECRET 6, OFFICIAL 4. Each classification starts with 4 consumer PSM; the remainder are contingency (DEC-09): +3 PROTECTED, +2 SECRET, +0 OFFICIAL. |
 | Site loss | The surviving site retains 2 consumer PSM per classification: 84 sessions at the design limit, 120 at the ceiling. In PROTECTED and SECRET this is below peak, so beyond capacity new sessions are refused and the outage runbook sets priorities; contingency nodes raise this. |
@@ -486,7 +495,7 @@ Internal interfaces connect the CyberArk components.
 | IN5 | Components → Vault and DR Vault | 1858 (Vault protocol, encrypted), cross-site | F9 |
 | IN6 | Vault administration VM → Vault | 9022 (PARAgent) *(to be validated)* | F10 |
 | IN7 | Vault → DR Vault | 1858 (replication) | F11 |
-| IN8 | Vault → PTA | 6514 syslog/TLS if supported in 14.6; otherwise 514 by exception (default listener 514 [CA ✓]) | F12 |
+| IN8 | Vault → PTA | 6514 syslog/TLS if supported in 14.6; otherwise 514 by exception (default listener 514 [CA]) | F12 |
 | IN9 | PTA → PVWA | HTTPS 443 *(to be validated)* | F14 |
 | IN10 | Active PTA → DR PTA | 27017 (database replication), 22 (file synchronisation) [CA ✓] | F30 |
 | IN11 | Ansible → nodes | WinRM/HTTPS 5986, SSH 22 (2222 on PSMP) | F20 |
@@ -552,7 +561,7 @@ before then); Per-User RDS CALs matching or newer than the PSM operating system.
 |---|---|---|
 | PSM | RDSH; CyberArk PSM 14.6; client tools (RDP, SQL Server Management Studio, pgAdmin, Chromium/Edge + pinned WebDriver); AppLocker | Launch and record isolated RDP/DB/web sessions; inject vaulted credentials |
 | PSMP | CyberArk PSM for SSH 14.6; AD Bridge; `psmpsrv`, `sshd` (administration on 2222); shared pool host key | Proxy and record SSH sessions; validate tickets via PVWA; use short-lived keys |
-| PTA | CyberArk PTA 14.6 (`ptadb`, `ptaq` services [CA ✓]); analytics database and queue | Analyse Vault/session/AD activity; alert PVWA, Splunk, DSOC; detect bypass |
+| PTA | CyberArk PTA 14.6 (`ptadb`, `ptaq` services [CA]); analytics database and queue | Analyse Vault/session/AD activity; alert PVWA, Splunk, DSOC; detect bypass |
 | Vault administration VM | PrivateArk Client / PARClient; PARAgent remote control | Administer the Vault and DR Vault (DEC-07) |
 | PVWA (existing) | IIS with client-certificate binding; `pkipn`; ServiceNow integration | Smart-card login; *Connect*; ticket validation; PTA alert display |
 | CPM (existing) | CyberArk CPM; platform plugins | Verify, change and reconcile credentials |
@@ -565,7 +574,7 @@ Per-VM build specification (planning values; the build sheet, RD3, is the as-bui
 
 | Role | OS | vCPU | RAM (GB) | OS disk (GB) | Data disk (GB) | Basis |
 |---|---|---|---|---|---|---|
-| PSM | Windows Server 2022 | 16 | 32 | 100 | 150 (local block, SSD, temporary recordings) | CyberArk 31–60 sessions tier [CA]; design limit 42 |
+| PSM | Windows Server 2022 | 16 | 32 | 100 | 150 (local block, SSD, temporary recordings) | CyberArk 31–60 session tier, 16 vCPU/32 GB [CA ✓]; design limit 42 |
 | PSMP | RHEL 8 | 8 | 16 | 40 | 60 (temporary workspace) | Above CyberArk minimum (4 cores, 8 GB) [CA] |
 | PTA | RHEL 8, minimal | 8 | 32 | 100 | 400 | *To be validated* against CyberArk's PTA spec |
 | Vault administration VM | Windows Server 2022 | 4 | 16 | 100 | — | Administration tools only |
@@ -645,12 +654,12 @@ Inline ISM citations use the December 2026 control numbers.
 
 | Interface | TLS posture |
 |---|---|
-| Workstation → PVWA (F1) | TLS 1.2 or 1.3; mutual TLS with the client smart-card certificate (PKIPN). Under TLS 1.3 the IIS binding negotiates client certificates post-handshake [CA ✓]. The F5 passes TLS through without decryption (no client-SSL profile), so the client certificate reaches IIS (A12, C11) |
+| Workstation → PVWA (F1) | TLS 1.2 or 1.3; mutual TLS with the client smart-card certificate (PKIPN). Under TLS 1.3 the IIS binding negotiates client certificates post-handshake [CA]. The F5 passes TLS through without decryption (no client-SSL profile), so the client certificate reaches IIS (A12, C11) |
 | PVWA → ServiceNow (F7) | TLS with a dedicated vaulted integration account |
 | PVWA → OCSP/CRL (F8) | HTTP(S) via proxy; internal CDP in SECRET |
 | Component → Vault (F9) | Vault protocol encryption on 1858 [CA] |
 | Vault admin VM → Vault (F10) | PARAgent on 9022 *(to be validated)* |
-| Vault → PTA (F12) | Syslog over TLS 6514 if the 14.6 listener supports it; otherwise 514 by Security-approved exception [CA ✓] |
+| Vault → PTA (F12) | Syslog over TLS 6514 if the 14.6 listener supports it; otherwise 514 by Security-approved exception (default listener 514 [CA]) |
 | All PAM zones → Cribl (F16) | Syslog over TLS 6514, or forwarder 9997 with a token |
 | Sessions to targets (F23–F25) | RDP TLS with NLA; SSH; TLS for web and database where the target supports it |
 | Monitoring → F5 / nodes (F17, F18) | TLS; iControl REST over HTTPS; WinRM over HTTPS |
@@ -704,7 +713,7 @@ software enters SECRET only through the CDS.
 | Area | Hardening |
 |---|---|
 | Session policy | 12-hour maximum; 60-minute idle disconnect; clipboard disabled except approved platforms; no drive, printer or USB redirection; file transfer only by each platform's logged method; up to four sessions per user; NLA and TLS to targets |
-| PVWA | `pkipn` enabled; `ValidatePKICertificate = Yes` (rejects self-signed certificates, SHA-1/MD5 and any issuer other than those configured [CA ✓]); IIS requires client certificates; only the smart-card issuing CAs trusted for client login |
+| PVWA | `pkipn` enabled (matches the certificate Principal Name); `ValidatePKICertificate = Yes` performs extended validation, discarding client certificates that use elliptic curves or SHA-1 for hashing or signing, with issuer validation restricting PKIPN to the configured issuers (12.6+) [CA ✓]; IIS requires client certificates; only the smart-card issuing CAs trusted for client login |
 | PSM | Direct RDP disabled (DEC-01); sessions launched only via PVWA *Connect* with a one-time token; recording always on |
 | PSMP | Ticket prompt enforced; validation only through PVWA; shared host key; MFA-caching short-lived keys |
 | Break-glass platforms | Exclusive access and dual control for break-glass and high-risk accounts; one-time passwords |
@@ -718,7 +727,7 @@ software enters SECRET only through the CDS.
 | Control | Design | ISM mapping |
 |---|---|---|
 | Bypass prevention | At enforcement: firewall blocks (F26), Windows target GPOs, Linux `sshd` restrictions, jump-host retirement; PTA and Splunk detect attempts | *Restrict administrative privileges*; *Guidelines for Networking* |
-| No standing privilege (DEC-18) | Privileged AD groups hold no permanent personal members; domain administration via vaulted accounts through PSM or time-bound membership; monthly attestation; changes alert DSOC | ISM-0445 (dedicated privileged accounts); ISM-0405/0415 (restricted use); *restrict administrative privileges* (ML3) |
+| No standing privilege (DEC-18) | Privileged AD groups hold no permanent personal members; domain administration via vaulted accounts through PSM or time-bound membership; monthly attestation; changes alert DSOC | ISM-0445 (dedicated privileged account, used only for privileged duties); *restrict administrative privileges* (Essential Eight ML3) |
 | Privileged workstations (A9) | Only dedicated administration-workstation networks (Z1/Z2) may reach PVWA and the PSM/PSMP entry points (F1–F3) | *Secure administration*; privileged operating environment |
 | Segregation of duties | Administrators work only through PSM to the Vault admin VMs and cannot delete recordings or audit; Security reviews a monthly sample of administrator sessions; CyberArk administrators are not members of CND Safes | *Guidelines for Personnel Security*; *Guidelines for System Monitoring* |
 | Break-glass custody and assurance | ≥ 2 cleared custodians per site; no envelope opened alone; every opening logged with an incident ticket; Tier 0/Tier 1 logons alert DSOC; rotate-and-reseal after use; six-monthly "AD down"/"CyberArk down" tests; one register per classification | ISM-1610–1615 (emergency access documented, limited, logged, changed after use) *(validate against current release)* |
@@ -744,20 +753,21 @@ protected integrity.
 
 ## 4.7 ISM control alignment and Essential Eight mapping
 
-*(This subsection is added to satisfy the explicit requirement to map ISM controls; the control numbers
-are from the December 2026 ISM and are re-validated by the Security lead at design baseline. The full
-statement of applicability and the control-responsibility matrix — inherited, shared, this system — form
-part of the system security plan, RD10.)*
+*(This subsection maps the design to the ISM. ISM-0445, ISM-1173, ISM-1682 and ISM-1650 were verified
+against ASD sources during authoring (2026-12-08, see [1.1](#11-reference-documents)); other control
+numbers are indicative and are confirmed by the Security lead against the current ISM release at design
+baseline. The full statement of applicability and the control-responsibility matrix — inherited, shared,
+this system — form part of the system security plan, RD10.)*
 
 | Security objective | Design element | ISM guideline / control | Responsibility |
 |---|---|---|---|
-| Restrict administrative privileges | Vaulted, brokered, recorded access; no standing privilege (DEC-18); privileged workstations (A9) | *Restrict administrative privileges* (Essential Eight); ISM-0445, ISM-0405/0415 | This system |
+| Restrict administrative privileges | Vaulted, brokered, recorded access; no standing privilege (DEC-18); privileged workstations (A9) | *Restrict administrative privileges* (Essential Eight ML3); ISM-0445 | This system |
 | Phishing-resistant MFA for privileged users | PKIPN smart-card login (DEC-15): hardware-only issuance, PIN with lockout, trust only smart-card issuing CAs | ISM-1173 (MFA for privileged users); ISM-1682 (MFA is phishing-resistant) | This system + PKI |
 | Credentials protected and rotated | Vault encryption; CPM rotation; credentials never shown; break-glass one-time passwords | *Guidelines for System Hardening* (authentication); *Guidelines for Database Systems* | This system |
 | Privileged event logging and monitoring | Full source set to Splunk; DSOC use cases; PTA analytics; admin-session recording | *Guidelines for System Monitoring*; ISM-1650 | Shared: SIEM collects; this system defines use cases |
 | Network segmentation | Ten zones, default-deny, pass-through F5, SNAT (DEC-16) | *Guidelines for Networking* | This system + Network |
 | Transport and at-rest cryptography | ASD-approved TLS; Vault at-rest encryption; object-lock archive | *Guidelines for Cryptography* | This system |
-| Emergency (break-glass) access | Tiered custody (DEC-17); internal emergency users; split knowledge; six-monthly tests | ISM-1610–1615 *(validate)* | This system |
+| Emergency (break-glass) access | Tiered custody (DEC-17); internal emergency users; split knowledge; six-monthly tests | ISM break-glass controls, indicatively ISM-1610–1615 *(indicative — validate against current release)* | This system |
 | Patching and currency | Node-by-node drain patching; vendor upgrade order; supported OS for the service life | *Patch operating systems / applications* (Essential Eight); *Guidelines for System Management* | Shared: Platform, CyberArk |
 | Data backup and recovery | Daily Vault backup; DR Vault; quarterly restore test; numeric RTO/RPO | *Regular backups* (Essential Eight); *Guidelines for System Management*; NIST SP 800-34 | This system |
 | Media handling and cross-domain | CDS into SECRET; classification-bound storage; object lock | *Guidelines for Data Transfers*; *Guidelines for Media* | Inherited + this system |
@@ -769,10 +779,9 @@ part of the system security plan, RD10.)*
 # 5. Authentication, Authorisation, Audit
 
 **Authentication.** Privileged users authenticate to PVWA by smart card (PKIPN, DEC-15). The certificate
-carries the user's UPN in the SAN (*Principal Name*) and is used for smart-card logon and client
-authentication [CA]. The LDAP profile's `UserLogonName` is set to `userPrincipalName` with a matching
-directory mapping [CA ✓]; the Vault resolves the LDAP user by UPN, and access is granted only if that
-account's groups confer it. The full build and test steps are in the
+carries the user's UPN in the SAN (*Principal Name*), which PKIPN authenticates on [CA ✓]. The LDAP
+profile's `UserLogonName` is set to `userPrincipalName` [CA]; the Vault resolves the LDAP user by UPN, and
+access is granted only if that account's groups confer it. The full build and test steps are in the
 [PKIPN runbook](../cyberark-pvwa-pkipn/README.md) (RD11). The login sequence is shown below.
 
 ![DD-4 PKIPN smart-card login](dd-images/dd-fig04-pkipn-login.svg)
@@ -790,9 +799,11 @@ and internal emergency users remain as the revocation-outage path.
 (verified by the card; never seen by PVWA). It qualifies as phishing-resistant MFA (ISM-1682) only when:
 certificates are issued only to hardware cards under a template or issuance policy that forbids software
 keys; the card requires the PIN and locks after a small number of failures; and PVWA trusts only the
-smart-card issuing CAs, so a software-held certificate is refused. These are confirmed per classification
-(Q-CARD) and proven in non-production. PSMP users authenticate with AD plus PVWA MFA caching (a
-short-lived SSH key issued after smart-card login).
+smart-card issuing CAs, so a software-held certificate is refused. Because `ValidatePKICertificate = Yes`
+discards certificates that use elliptic curves or SHA-1 [CA ✓], the smart-card issuing CA must issue RSA
+certificates signed with SHA-256. These are confirmed per classification (Q-CARD) and proven in
+non-production. PSMP users authenticate with AD plus PVWA MFA caching (a short-lived SSH key issued after
+smart-card login).
 
 **Authorisation (RBAC).** Access is by Safe, per team and classification.
 
@@ -849,7 +860,7 @@ recovery are measured in the PVT; all are re-measured annually.
 | Vault | Active / passive (DR Vault) | Components hold both addresses and reconnect (DR-02) | 1 hour | 15 min (credentials/audit); 1 hour (recordings) |
 | Vault + DR Vault | — | Rebuild from backup using Tier 0 envelopes; Tier 1 escrow sustains critical services | 24 hours | 24 hours (daily backup) |
 | CPM | Active / standby | Activate the standby CPM | 4 hours (rotations wait; sessions unaffected) | None |
-| PTA | Active / passive DR | Manual failover by runbook: power off the primary, run the promote script, re-enter the Vault administrator credentials to resynchronise the PTA application user, re-point the Vault syslog (`SyslogServerIP` in `dbparm.ini`) and restart the Vault [CA ✓]; Splunk use cases continue meanwhile | 4 hours (incl. the approved Vault restart); rebuild 2 business days | Near zero for analytics (continuously replicated [CA ✓]); config daily |
+| PTA | Active / passive DR | Manual failover by runbook: promote the secondary to primary; PTA reconnects to the active Vault via its local `Vault.ini` [CA ✓]; the Vault's audit-syslog destination is re-pointed to the promoted PTA [CA]; Splunk use cases continue meanwhile | 4 hours (incl. the approved Vault restart); rebuild 2 business days | Near zero for analytics (continuously replicated on TCP 27017 [CA ✓]); config daily |
 | Vault administration VM | Two independent hosts | The other site's VM continues | Immediate; rebuild 1 business day | 24 hours (daily config backup) |
 | ServiceNow | — | Emergency path | Immediate via the emergency path | — |
 | Recording upload | Local retry | Held on the PSM disk, retried, alerted | — | None while the 150 GB disk lasts (~1 day at full load) |
@@ -962,7 +973,7 @@ as rules, each flow-tested. "Both sites" means either site to either site.
 | F9 | Z3, Z4, Z6, Z9 → Z5 (Vault/DR Vault), cross-site | TCP 1858 | Component | Vault protocol | Pre-cutover |
 | F10 | Z9 (admin VMs) → Z5, cross-site | TCP 9022 *(to be validated)* | Admin VM | PARAgent remote administration | Pre-cutover |
 | F11 | Z5 (Vault) → Z5 (DR Vault), cross-site | TCP 1858 | Vault | Replication (existing) | Existing |
-| F12 | Z5 (Vault) → Z6 (PTA) | TCP 6514 if TLS listener supported, else 514 by exception (default 514 [CA ✓]) | Vault | Vault audit, incl. session activity, for analytics | Pre-cutover |
+| F12 | Z5 (Vault) → Z6 (PTA) | TCP 6514 if TLS listener supported, else 514 by exception (default 514 [CA]) | Vault | Vault audit, incl. session activity, for analytics | Pre-cutover |
 | F13 | Z8 (DCs or SIEM) → Z6 (PTA) | Per design baseline | Source | DC events for analytics | Pre-cutover |
 | F14 | Z6 (PTA) → Z3 (PVWA) | TCP 443 *(to be validated)* | PTA | PTA alerts in PVWA | Pre-cutover |
 | F15 | Z4, Z6, Z9 → Z8 (AD) | 53, 88, 389, 636, 464, 445 | Component | Name resolution, Kerberos, GPO, password change, LDAPS, AD Bridge | Pre-cutover |
