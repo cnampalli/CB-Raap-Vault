@@ -29,7 +29,7 @@ production install (DEC-20).
 | RD6 | [Attachment E — SIEM use-case catalogue](attachment-e-siem-use-cases.md) | SIEM lead | PAM security detections and phasing |
 | RD7 | [Attachment F — Platform, Safe, role, CPM, connection-component baseline](attachment-f-baseline.md) | CyberArk architect | The configuration promoted unchanged to production |
 | RD8 | [Attachment G — Test strategy and plans](attachment-g-test-strategy.md) | Test lead | Non-production campaign + PVT; the G3 evidence |
-| RD9 | [Attachment H — Application integration intake and custom connector guide](attachment-h-application-integration.md) | CyberArk lead | Finding and building connectors; [intake workbook](attachment-h-intake-workbook.xlsx) |
+| RD9 | [Attachment H — Application integration intake and custom connector guide](attachment-h-application-integration.md) | CyberArk lead | Finding and building connectors; the [intake workbook](attachment-h-intake-workbook.xlsx) (one tab per consuming team, automatic "custom build needed?" verdict) |
 | RD10 | [Security annex — SRA and SSP control matrix](security-annex-sra-ssp.md) | Security lead | Statement of applicability, responsibility, risk register |
 | RD11 | [PKIPN build runbook](../cyberark-pvwa-pkipn/README.md) | CyberArk lead | Smart-card login build and troubleshooting |
 
@@ -61,7 +61,7 @@ Impact Assessment  ── why, cost, delivery, gates
 
 - `dd-images/` — Detailed Design figures (DD-1…DD-9): logical architecture, zones/ports, sites/HA, PKIPN login, RDP/SSH sessions, credential lifecycle, logging/detection, break-glass outage paths.
 - `images/` — Impact Assessment figures (solution overview, classification boundaries, zones, sites, sessions, ticket decision, break-glass, delivery schedule).
-- `tools/` — diagram and intake-workbook build scripts (`build_dd_diagrams.py`, `build_diagrams.py`, `build_intake_workbook.py`).
+- `tools/` — diagram and intake-workbook build scripts (`build_dd_diagrams.py`, `build_diagrams.py`, `build_intake_workbook.py`), and `test_intake_workbook.py`, which recalculates the workbook's verdict formulas against edge cases (needs `openpyxl` and `formulas`).
 
 ## Status
 

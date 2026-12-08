@@ -8,6 +8,39 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: one tab per consuming team, automatic verdict
+
+Rebuilt the **Attachment H intake workbook** (`docs/cyberark-psm/attachment-h-intake-workbook.xlsx`) so one
+spreadsheet is sent to every consuming team and each team fills its own tab. The CyberArk team reads off
+whether each application needs a custom build, without having to interpret the answers.
+
+### Changed
+- **Workbook layout:** *START HERE* (seven plain steps; what each question and verdict means), an
+  *EXAMPLE - Secrets Mgmt* tab (capability *Secrets Management*, application *HashiCorp Vault*, four
+  rows), *Team 01*–*Team 12*, a *CyberArk summary* that collects every team's rows with verdict counts,
+  *Known products*, and *CyberArk reference*. Replaces the two-sheet *Account inventory* / *Application
+  intake* layout.
+- **Plain drop-down questions** with "Not sure" always available. Team tabs are protected without a
+  password, so the formulas can't be overwritten by accident.
+- **Automatic verdict per row:** session connector, password-rotation method, *CUSTOM BUILD NEEDED?*,
+  tier, effort and official reference. Fixed rules: INCOMPLETE → BLOCKED (client licence) → CHECK ("Not
+  sure", SSO, certificate) → NOT FOR PSM (tokens) → session and password rules. An AD login always gets the
+  built-in Domain plugin. A product flagged on *Known products* as having a Marketplace plugin overrides a
+  team's "No", so it can't cause a false custom build.
+- **Official sources:** CyberArk docs for CPM plugins, ODBC, web-app and TPC/.NET plugins, PSM connectors,
+  and the 14.6 release notes (REF-1–REF-9). **HashiCorp Vault:** no official CyberArk CPM plugin or PSM
+  connector was found (docs and Marketplace searched 2026-12-08). Vault-local `userpass` accounts need a
+  custom REST plugin, while LDAP/AD logins use the built-in plugin. Products that aren't fully verified are
+  marked "Confirm 14.6 package at G1".
+- **Attachment H** documents the tabs, questions, decision rules, the Vault worked example and the official
+  references. **IA Appendix 5** now points to the team tabs: servers × accounts on each gives the account
+  count.
+
+### Added
+- `docs/cyberark-psm/tools/test_intake_workbook.py`: builds a test copy, recalculates every formula with
+  the `formulas` engine and checks 14 edge cases, the Vault example, the summary counts and blank rows
+  (20 checks, all passing).
+
 ## 2026-12-08 — CyberArk PSM detailed design completed: supporting documents
 
 Completed the **CyberArk PSM / PSMP / PTA / PKIPN** design package under `docs/cyberark-psm/`. The
