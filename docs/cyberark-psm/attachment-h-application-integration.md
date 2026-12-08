@@ -97,8 +97,10 @@ the same verdict. The rules are listed on the *CyberArk reference* tab and, in o
    *Known products* (PSM-SQLServerMgmtStudio, PSM-SQLPlus, PSM-TOAD, PSM-VSPHERE) → built-in (T0); web
    page → configure a web connector from the generic component (T1, REF-7); any other database tool or
    installed program → custom connector (T2), or T3 with an extra field. A Marketplace connection
-   component listed on *Known products* (MySQL Workbench, pgAdmin 4, HP iLO 5, Dell DRAC 9) → Marketplace:
-   T0 if *Certified*, otherwise T1 (test it in non-production first).
+   component listed on *Known products* (HP iLO 5, Dell DRAC 9) → Marketplace: T0 if *Certified*,
+   otherwise T1 (test it in non-production first). A listed component whose public guide does not state
+   14.6 support (MySQL Workbench, pgAdmin 4) is marked *Marketplace, 14.6 not confirmed* → *CHECK* until
+   the CyberArk lead has downloaded and tested it, then its status is changed to *Marketplace*.
 6. **Password:** an AD account → built-in Windows Domain plugin, whatever the application; Windows local →
    Windows Local Accounts plugin; Linux/Unix → Unix plugin; cannot be changed → concession; a product with
    an out-of-the-box 14.6 plugin on *Known products* (Microsoft SQL Server, Oracle, MySQL, SAP HANA, Cisco
@@ -193,7 +195,9 @@ non-certified item is tier T1 and is proven in non-production first.
 implementation guide or readme (REF-8 *Resources*). Every guide that states a version says "X or higher",
 and every X is 14 or lower, so each covers 14.6. Two items state no version: the pgAdmin 4 readme, and the
 MySQL Workbench guide, which was written for CyberArk 10.x and uses a compiled dispatcher
-(PSMMySQLDispatcher.exe). Test both on 14.6 in non-production before use. Downloading the packages needs a
+(PSMMySQLDispatcher.exe). The workbook therefore gives any row that relies on either one the verdict
+*CHECK*, so nobody is told "no build" on an unproven component. When the CyberArk lead has tested one on
+14.6, its status on *Known products* changes to *Marketplace* and the generator is rerun. Downloading the packages needs a
 customer login, so the CyberArk lead confirms the package version at download [CA].
 
 ### Question background (CyberArk team)

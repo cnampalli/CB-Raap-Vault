@@ -8,6 +8,17 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: unproven Marketplace items give CHECK, not "no build"
+
+- New *Known products* status "Marketplace, 14.6 not confirmed" for items whose public guide states no 14.6
+  support: MySQL Workbench and pgAdmin 4. Any row relying on one now gets *CHECK: CyberArk to follow up*
+  instead of *NO*, so no team is told "no build" on an unproven component.
+- When the CyberArk lead has downloaded and tested an item on 14.6, they change its status to "Marketplace"
+  in `build_intake_workbook.py` and rerun it; the verdict then becomes *NO*.
+- START HERE, the CyberArk reference rules and Attachment H rule 5 explain this. Tests updated (PostgreSQL
+  and MySQL rows now CHECK; summary 25/8/9/0/4/1/1/2); all checks pass, and a second Google Sheets round trip
+  gave the same results.
+
 ## 2026-12-08 — CyberArk PSM intake workbook: Marketplace PAM versions checked
 
 - Read each Marketplace item's public implementation guide or readme for the CyberArk versions it supports:

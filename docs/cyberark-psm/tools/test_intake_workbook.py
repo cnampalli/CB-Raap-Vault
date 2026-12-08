@@ -47,10 +47,10 @@ CASES = [
     # SSMS is an out-of-the-box component and SQL Server an out-of-the-box plugin.
     (row('Microsoft SQL Server', 'sa', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T0'),
     (row('ThickExtra', 'admin', m.APP, m.AD, m.EXTRA, m.PW_AD, lic='Yes'), 'YES: custom connector', 'T3'),
-    # PostgreSQL: Marketplace ODBC plugin (Trusted) and pgAdmin 4 component (Community) -> no build, T1.
-    (row('PostgreSQL', 'postgres', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T1'),
-    # MySQL: built-in plugin + Marketplace MySQL Workbench component (Trusted) -> no build, T1.
-    (row('MySQL', 'root', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T1'),
+    # PostgreSQL: Marketplace ODBC plugin (Trusted, 9.1+) but pgAdmin 4 states no PAM version -> CHECK, T1.
+    (row('PostgreSQL', 'postgres', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'CHECK', 'T1'),
+    # MySQL: built-in plugin; MySQL Workbench component written for 10.x, 14.6 unconfirmed -> CHECK, T1.
+    (row('MySQL', 'root', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'CHECK', 'T1'),
     # vCenter: PSM-VSPHERE built in + Marketplace vCenter Web 7 CPM plugin (Community) -> no build, T0.
     (row('VMware vCenter (vSphere Client)', 'administrator@vsphere.local', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB),
      'NO:', 'T0'),
@@ -69,15 +69,15 @@ ROTATION = {10: 'Built-in: Cisco Router plugin', 12: 'Built-in: Microsoft SQL Se
             14: 'Marketplace: PostgreSQL ODBC plugin (Trusted)', 15: 'Built-in: MySQL Server plugin',
             16: 'Marketplace: VMWare vCenter Web 7 - CPM', 17: 'Marketplace plugin', 18: 'CUSTOM: ODBC database plugin',
             19: 'Marketplace: HP iLO - CPM (Certified)', 20: 'CUSTOM: REST/.NET plugin'}
-SESSION = {12: 'Built-in: PSM-SQLServerMgmtStudio', 14: 'Marketplace: PostgreSQL pgAdmin 4',
-           15: 'Marketplace: MySQL Workbench', 16: 'Built-in: PSM-VSPHERE', 19: 'Marketplace: HP iLO 5 - PSM'}
+SESSION = {12: 'Built-in: PSM-SQLServerMgmtStudio', 14: 'CHECK 14.6: PostgreSQL pgAdmin 4',
+           15: 'CHECK 14.6: MySQL Workbench', 16: 'Built-in: PSM-VSPHERE', 19: 'Marketplace: HP iLO 5 - PSM'}
 # Exact reference lists (no duplicates; every YES ends with the Marketplace search and build standards)
 REF = {0: 'REF-6, REF-2', 11: 'REF-6, REF-1, REF-8, REF-11', 14: 'REF-8', 15: 'REF-8, REF-2',
        16: 'REF-6, REF-8', 17: 'REF-7, REF-8', 18: 'REF-5, REF-3, REF-8, REF-11', 19: 'REF-8'}
 EXAMPLE = [('NO:', 'T1', 6), ('YES: custom CPM plugin', 'T1', 2), ('NO:', 'T0', 6),
            ('NOT FOR PSM', 'n/a', 1)]
 # Rows, YES, NO, NO build, CHECK, INCOMPLETE, BLOCKED, NOT FOR PSM (test rows + example rows)
-SUMMARY = [25, 8, 11, 0, 2, 1, 1, 2]
+SUMMARY = [25, 8, 9, 0, 4, 1, 1, 2]
 
 
 def main():

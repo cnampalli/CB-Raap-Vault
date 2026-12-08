@@ -93,6 +93,10 @@ REFS = [
 # Known products, from the 14.6 out-of-the-box lists (REF-2 plugins, REF-6 connection components).
 # (product, capability, guidance, session component, session status, password plugin, password status, basis)
 BUILT_IN, MARKET, NOT_OOTB = 'Built-in', 'Marketplace', 'Not available'
+# A Marketplace item whose public guide states no support for 14.6: the verdict is CHECK until the CyberArk
+# lead has downloaded and tested it. When confirmed, change its status to MARKET and regenerate.
+MARKET_UNCONFIRMED = 'Marketplace, 14.6 not confirmed'
+CHECK_146 = 'CHECK 14.6: '
 MP = 'https://marketplace.idira.pan.dev/integrations/'
 KNOWN = [
     ('Windows Server', 'Infrastructure',
@@ -114,14 +118,14 @@ KNOWN = [
     ('MySQL', 'Database',
      'No custom build. Passwords: built-in MySQL Server plugin. Sessions: "MySQL Workbench" connection component '
      'from the Marketplace (Trusted, supported by Oracle). Its guide was written for CyberArk 10.x (2019) and '
-     'states no 14.x support: test it on 14.6 in non-production first. A different MySQL client needs a custom '
+     'states no 14.x support, so the verdict is CHECK until CyberArk has tested it on 14.6. A different MySQL client needs a custom '
      'connector.',
-     'MySQL Workbench (Trusted)', MARKET, 'MySQL Server plugin', BUILT_IN, 'REF-2, REF-6, REF-8',
+     'MySQL Workbench (Trusted)', MARKET_UNCONFIRMED, 'MySQL Server plugin', BUILT_IN, 'REF-2, REF-6, REF-8',
      MP + 'mysql-workbench/'),
     ('PostgreSQL', 'Database',
      'No custom build. Passwords: "PostgreSQL" ODBC plugin from the Marketplace (Trusted; CyberArk 9.1 or higher). Sessions: "PostgreSQL '
-     'pgAdmin 4" connection component (Community, pgAdmin 4 v9.x): test it in non-production first.',
-     'PostgreSQL pgAdmin 4 (Community)', MARKET, 'PostgreSQL ODBC plugin (Trusted)', MARKET,
+     'pgAdmin 4" connection component (Community, pgAdmin 4 v9.x; no CyberArk version stated, so the verdict is CHECK until CyberArk has tested it on 14.6).',
+     'PostgreSQL pgAdmin 4 (Community)', MARKET_UNCONFIRMED, 'PostgreSQL ODBC plugin (Trusted)', MARKET,
      'REF-2, REF-3, REF-6, REF-8', MP + 'postgresql/ ; ' + MP + 'postgresql-pgadmin-4/'),
     ('SAP HANA', 'Database',
      'Passwords: built-in SAP HANA plugin (also on the Marketplace, Certified, v21). No session component for '
@@ -241,8 +245,9 @@ def formulas(r):
         f'"CUSTOM: complex connector (T3)",'
         f'IF({kp(KP_SESSION_STATUS)}="{BUILT_IN}","Built-in: "&{kp(KP_SESSION)},'
         f'IF({kp(KP_SESSION_STATUS)}="{MARKET}","Marketplace: "&{kp(KP_SESSION)},'
+        f'IF({kp(KP_SESSION_STATUS)}="{MARKET_UNCONFIRMED}","{CHECK_146}"&{kp(KP_SESSION)},'
         f'IF({c["access"]}="{WEB}","Configure: web connector",'
-        f'IF({c["login"]}="{EXTRA}","CUSTOM: complex connector (T3)","CUSTOM: connector (T2)")))))))))))')
+        f'IF({c["login"]}="{EXTRA}","CUSTOM: complex connector (T3)","CUSTOM: connector (T2)"))))))))))))')
     rotation = (
         f'=IF({blank},"",IF(COUNTBLANK({c["account"]})+COUNTBLANK({c["pw"]})>0,"-",'
         f'IF({c["account"]}="{AD}","Built-in: Windows Domain plugin",'
@@ -254,37 +259,38 @@ def formulas(r):
         f'IF({c["pw"]}="{PW_NONE}","Concession: cannot be rotated",'
         f'IF({kp(KP_PLUGIN_STATUS)}="{BUILT_IN}","Built-in: "&{kp(KP_PLUGIN)},'
         f'IF({kp(KP_PLUGIN_STATUS)}="{MARKET}","Marketplace: "&{kp(KP_PLUGIN)},'
+        f'IF({kp(KP_PLUGIN_STATUS)}="{MARKET_UNCONFIRMED}","{CHECK_146}"&{kp(KP_PLUGIN)},'
         f'IF({c["vendor"]}="{VENDOR_YES}","Marketplace plugin (CyberArk lead confirms)",'
         f'IF({c["pw"]}="{PW_DB}","CUSTOM: ODBC database plugin",'
         f'IF({c["pw"]}="{PW_NET}","CUSTOM: terminal (TPC) plugin",'
-        f'IF({c["pw"]}="{PW_API}","CUSTOM: REST/.NET plugin","CUSTOM: web-app plugin")))))))))))))))')
+        f'IF({c["pw"]}="{PW_API}","CUSTOM: REST/.NET plugin","CUSTOM: web-app plugin"))))))))))))))))')
     s, rt = c['session'], c['rotation']
     verdict = (
         f'=IF({blank},"",IF({c["missing"]}>0,"INCOMPLETE: answer every white cell",'
         f'IF(AND({c["lic"]}="No",OR({c["access"]}="{APP}",{c["access"]}="{DBT}")),"BLOCKED: client not licensed",'
-        f'IF(OR({s}="CHECK",{rt}="CHECK"),"CHECK: CyberArk to follow up",'
+        f'IF(OR(LEFT({s},5)="CHECK",LEFT({rt},5)="CHECK"),"CHECK: CyberArk to follow up",'
         f'IF(OR(LEFT({s},7)="NOT PSM",LEFT({rt},7)="NOT PSM"),"NOT FOR PSM: offline custody or redesign",'
         f'IF(AND(LEFT({s},6)="CUSTOM",LEFT({rt},6)="CUSTOM"),"YES: custom connector + custom plugin",'
         f'IF(LEFT({s},6)="CUSTOM","YES: custom connector",'
         f'IF(LEFT({rt},6)="CUSTOM","YES: custom CPM plugin",'
         f'IF(LEFT({rt},10)="Concession","NO build: concession needed","NO: built-in, Marketplace or configuration")))))))))')
     tier = (f'=IF({blank},"",IF(LEFT({s},8)="Built-in","T0",IF(LEFT({s},9)="Configure","T1",'
-            f'IF(LEFT({s},11)="Marketplace",IF(IFERROR(SEARCH("Certified",{s}),0)>0,"T0","T1"),'
+            f'IF(OR(LEFT({s},11)="Marketplace",LEFT({s},10)="CHECK 14.6"),IF(IFERROR(SEARCH("Certified",{s}),0)>0,"T0","T1"),'
             f'IF(IFERROR(SEARCH("(T2)",{s}),0)>0,"T2",IF(IFERROR(SEARCH("(T3)",{s}),0)>0,"T3",'
             f'IF(LEFT({s},7)="NOT PSM","n/a","?")))))))')
     t = c['tier']
     conn_days = (f'IF({t}="T0","0.5-1",IF({t}="T1","1-3",IF({t}="T2","3-8",IF({t}="T3","8-20",'
                  f'IF({t}="n/a","0","?")))))')
-    plug_days = (f'IF(LEFT({rt},8)="Built-in","0",IF(LEFT({rt},11)="Marketplace","0.5-1",'
+    plug_days = (f'IF(LEFT({rt},8)="Built-in","0",IF(OR(LEFT({rt},11)="Marketplace",LEFT({rt},10)="CHECK 14.6"),"0.5-1",'
                  f'IF(IFERROR(SEARCH("ODBC",{rt}),0)>0,"1-3",'
                  f'IF(IFERROR(SEARCH("TPC",{rt}),0)>0,"2-5",IF(IFERROR(SEARCH("REST",{rt}),0)>0,"5-15",'
                  f'IF(IFERROR(SEARCH("web-app",{rt}),0)>0,"5-10",IF(LEFT({rt},10)="Concession","0",'
                  f'IF(LEFT({rt},7)="NOT PSM","0","?"))))))))')
     effort = f'=IF({blank},"","connector "&{conn_days}&" + plugin "&{plug_days})'
     conn_ref = (f'IF(OR({s}="-",{s}="CHECK",LEFT({s},7)="NOT PSM"),"",IF(LEFT({s},8)="Built-in","REF-6",'
-                f'IF(LEFT({s},9)="Configure","REF-7",IF(LEFT({s},11)="Marketplace","REF-8","REF-5"))))')
+                f'IF(LEFT({s},9)="Configure","REF-7",IF(OR(LEFT({s},11)="Marketplace",LEFT({s},10)="CHECK 14.6"),"REF-8","REF-5"))))')
     plug_ref = (f'IF(LEFT({rt},8)="Built-in","REF-2",'
-                f'IF(LEFT({rt},11)="Marketplace",IF(LEFT({s},11)="Marketplace","","REF-8"),IF(IFERROR(SEARCH("ODBC",{rt}),0)>0,"REF-3",'
+                f'IF(OR(LEFT({rt},11)="Marketplace",LEFT({rt},10)="CHECK 14.6"),IF(OR(LEFT({s},11)="Marketplace",LEFT({s},10)="CHECK 14.6"),"","REF-8"),IF(IFERROR(SEARCH("ODBC",{rt}),0)>0,"REF-3",'
                 f'IF(IFERROR(SEARCH("web-app",{rt}),0)>0,"REF-4",'
                 f'IF(LEFT({rt},6)="CUSTOM","REF-1","")))))')
     # Every custom build: search the Marketplace first (REF-8), then follow the build standards (REF-11).
@@ -477,7 +483,7 @@ def build(path=OUT, test_rows=None):
         ('YES: custom connector', 'CyberArk must build a PSM connector so the session can log in for you.'),
         ('YES: custom CPM plugin', 'CyberArk must build a plugin to change the password automatically.'),
         ('YES: custom connector + custom plugin', 'Both of the above.'),
-        ('CHECK: CyberArk to follow up', 'An answer was "Not sure" or needs a design decision. CyberArk will call you.'),
+        ('CHECK: CyberArk to follow up', 'An answer was "Not sure" or needs a design decision, or the Marketplace item for your product is not yet confirmed for 14.6. CyberArk will call you.'),
         ('BLOCKED: client not licensed', 'The program cannot be installed on shared servers. Procurement must fix the licence.'),
         ('NOT FOR PSM: offline custody or redesign', 'A token or key, not a password. Handled outside PSM (for example Tier 0 offline custody).'),
         ('INCOMPLETE: answer every white cell', 'Some answers are missing on that row.'),
@@ -551,8 +557,9 @@ def build(path=OUT, test_rows=None):
     kp['A1'] = (f'Known products (checked {CHECKED_ON}). "Built-in" = ships with PAM Self-Hosted 14.6 (Target account '
                 'plugins REF-2, Connection components REF-6). "Marketplace" = listed in the CyberArk Marketplace '
                 'catalogue (REF-8) as Certified (CyberArk), Trusted (vendor) or Community: download it, no build. '
-                '"Not available" = neither: custom build. The CyberArk lead confirms the 14.6 compatibility of a '
-                'Marketplace item when downloading it.')
+                '"Marketplace, 14.6 not confirmed" = listed, but its public guide does not state 14.6 support: the '
+                'verdict is CHECK until the CyberArk lead downloads and tests it, then changes the status to '
+                '"Marketplace". "Not available" = neither: custom build.')
     kp['A1'].font = Font(bold=True, size=12, color='1F3A5F')
     kp['A1'].alignment = WRAP
     kp.merge_cells('A1:I1')
@@ -599,7 +606,7 @@ def build(path=OUT, test_rows=None):
         'Token or API key only -> NOT FOR PSM (no password to inject or rotate; Tier 0 or redesign).',
         'Session: RDP -> built-in PSM-RDP (T0); SSH -> built-in PSM for SSH (T0); SSO, certificate, MFA or CAPTCHA '
         '-> custom complex connector (T3); product with an out-of-the-box 14.6 component on "Known products" '
-        '(for example SSMS, SQL*Plus, Toad, vSphere) -> built-in (T0); a Marketplace component listed there (for example MySQL Workbench, pgAdmin 4, iLO, DRAC) -> Marketplace (T0 if Certified, otherwise T1); web page -> configure a web connector (T1, '
+        '(for example SSMS, SQL*Plus, Toad, vSphere) -> built-in (T0); a Marketplace component listed there (for example iLO, DRAC) -> Marketplace (T0 if Certified, otherwise T1), but one whose guide does not state 14.6 support (MySQL Workbench, pgAdmin 4) -> CHECK until the CyberArk lead has tested it; web page -> configure a web connector (T1, '
         'REF-7); any other database tool or installed program -> custom connector (T2), or T3 with an extra login field.',
         'Password: AD account -> built-in Domain plugin; Windows local -> Windows Local Accounts plugin; '
         'Linux/Unix -> Unix plugin; cannot be changed -> concession; product with an out-of-the-box 14.6 plugin '
