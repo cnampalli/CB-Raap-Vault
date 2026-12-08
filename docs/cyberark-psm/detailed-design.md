@@ -75,10 +75,13 @@ official sources during authoring; the remainder are tagged for confirmation at 
 | ISM privileged-access, MFA and logging controls | ISM-0445 (a dedicated privileged account used only for privileged duties); ISM-1173 (multi-factor authentication for privileged users); ISM-1682 (phishing-resistant multi-factor authentication); ISM-1650 (privileged account and security-group management events centrally logged). | ASD ISM (December 2026) *Guidelines for System Access / System Monitoring* |
 | ISM break-glass / emergency access controls | ISM-1611 (used only when normal authentication cannot be used); ISM-1612 (specific authorised activities); ISM-1613 (use centrally logged); ISM-1614 (emergency access documented and tested); ISM-1615 (tested after credentials change). Numbering has shifted across releases (ISM-1612 was a logging control in 2023), so exact IDs are confirmed against the current release. | ASD ISM *Guidelines for System Access* |
 | Vault→PTA syslog port | Default syslog port 514; PTA enforces TLS 1.2 on incoming syslog from 12.6. | CyberArk Vault `[SYSLOG]` configuration; PTA release notes |
+| PSM supported operating systems | Windows Server 2022 and 2025 are both supported for PSM (2019 supported; 2016 support ends 12 Jan 2027). The design uses 2022 as the current SOE. | *PSM system requirements* |
+| Vault encryption at rest | FIPS 140-2-aligned hierarchical encryption — per-object AES-256 keys, an RSA-2048 key pair, a server key to start the Vault (HSM-stored where used) and a recovery key for restoration. | CyberArk Vault security and HSM integration documentation |
 
-The Windows Server 2025 support position for PSM, the PTA `ptadb`/`ptaq` service names and Vault at-rest
-encryption (tagged **[CA]**) are confirmed by the CyberArk lead against the version-pinned 14.6 pages
-before baseline.
+The only items left for confirmation at baseline are the PTA `ptadb`/`ptaq` service names (tagged **[CA]**,
+against the 14.6 PTA release notes) and the exact December 2026 ISM break-glass control numbering (the
+ASD release PDF was temporarily unavailable; the controls and their intent are confirmed from current ASD
+material). All other load-bearing facts above are verified.
 
 ## 1.2 Glossary of terms
 
@@ -227,7 +230,7 @@ before build (Q-NET).
 |---|---|
 | DEC-01 | PVWA *Connect* launches the native RDP client after the ticket check; direct RDP to PSM is disabled. |
 | DEC-02 | ServiceNow ticketing in each classification; PSMP users enter the ticket at PSMP and PVWA validates it. |
-| DEC-03 | PSM on Windows Server 2022, built new; Windows Server 2025 support for PSM confirmed against the 14.6 compatibility matrix before baseline. |
+| DEC-03 | PSM on Windows Server 2022 (the organisation's current server SOE), built new. Windows Server 2022 and 2025 are both supported for PSM [CA ✓]; uplift to 2025 remains available within the support window. |
 | DEC-04 | OFFICIAL is in scope on the same terms as the others; CND pools exist in all three classifications. |
 | DEC-05 | PTA is mandatory: one active PTA at the primary site and one passive DR PTA at the secondary site, per classification. |
 | DEC-06 | The PSM HTML5 Gateway is not included. |
@@ -254,7 +257,7 @@ before build (Q-NET).
 | C2 | No cross-classification flow; software enters SECRET only via the CDS. | SECRET build uses offline Ansible and CDS media; transfer lead time applies. |
 | C3 | Local block storage only for CyberArk (DEC-13); the Vault does not support NFS/SMB/object storage for its data [CA]. | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
 | C4 | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (31–60 tier = 16 vCPU/32 GB); on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session (70%) design limit per node [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
-| C5 | Windows Server 2022 for PSM (2025 support to be confirmed against the 14.6 compatibility matrix); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
+| C5 | Windows Server 2022 for PSM (2022 and 2025 both supported [CA ✓]; 2022 chosen as the current SOE); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
 | C6 | One CyberArk version per load-balanced pool [CA]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
 | C7 | ServiceNow is a hard dependency for ticket validation. | Emergency path required ([8.4](#84-it-service-management-approach)). |
 | C8 | Active Directory is a hard dependency for LDAP/PKIPN login, PSM domain logon and PSMP AD Bridge. | Internal emergency users and Tier 0 offline recovery ([2.14](#214-logical-tiers), [6.2](#62-resilience)). |
@@ -534,8 +537,8 @@ classifications and non-production are in [3.3](#33-minimum-specifications).
 | ServiceNow, Cribl, Splunk, AD, PKI | Existing | — | Both | Integrated enterprise services |
 
 **Software versions.** CyberArk 14.6 on every node (PSM 14.6.0.28, PSMP 14.6.0.13, PTA 14.6.0.18 [CA]);
-Windows Server 2022 for PSM and Vault administration VMs (2025 support for PSM to be confirmed; extended
-support to October 2031); RHEL 8.8+ for PSMP/PTA (maintenance to May 2029 *(to be validated)*; RHEL 9 uplift
+Windows Server 2022 for PSM and Vault administration VMs (2022 and 2025 both supported for PSM [CA ✓];
+2022 is the current SOE; extended support to October 2031); RHEL 8.8+ for PSMP/PTA (maintenance to May 2029 *(to be validated)*; RHEL 9 uplift
 before then); Per-User RDS CALs matching or newer than the PSM operating system.
 
 ## 3.2 Installed roles and functions
@@ -655,7 +658,7 @@ smart-card issuing CAs to the PVWA trust stores; existing PVWA server certificat
 
 | Data | Protection |
 |---|---|
-| Credentials, audit, metadata, recordings | Held in Safes on the Vault's own block volumes; the Vault encrypts its data at rest [CA] |
+| Credentials, audit, metadata, recordings | Held in Safes on the Vault's own block volumes, encrypted at rest under CyberArk's hierarchical model — per-object AES-256 keys, an RSA-2048 key pair, a server key that starts the Vault (held in an HSM where one is used, Q-STOR) and a recovery key for restoration [CA ✓] |
 | Recording storage | Growth of the Vault and DR Vault block storage on a performance tier, with separate volumes for the OS, the Vault software and Safe data [CA] |
 | Temporary recordings on nodes | Local SSD-tier volume (PSM) or local disk (PSMP), cleaned up after upload; never a network share [CA] |
 | Backups | Made by CyberArk's replication utility to a dedicated local-disk backup server, then copied onward by the enterprise backup; no array/VM snapshots of a running Vault [CA] |
