@@ -30,11 +30,11 @@ def row(app, accounts, access, account, login, pw, vendor='No', lic='Not needed 
 
 # (row, expected verdict prefix, expected tier)
 CASES = [
-    (row('Windows Server', 'local admin', m.RDP, m.SRVLOCAL, m.PLAIN, m.PW_WIN), 'NO: built-in', 'T0'),
+    (row('Windows Server', 'local admin', m.RDP, m.SRVLOCAL, m.PLAIN, m.PW_WIN), 'NO:', 'T0'),
     (row('ThickApp', 'admin', m.APP, m.APPLOCAL, m.PLAIN, m.PW_API, lic='Yes'),
      'YES: custom connector + custom plugin', 'T2'),
     (row('WebApp', 'admin', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB), 'YES: custom CPM plugin', 'T1'),
-    (row('WebApp2', 'admin', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB, vendor=m.VENDOR_YES), 'NO: built-in', 'T1'),
+    (row('WebApp2', 'admin', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB, vendor=m.VENDOR_YES), 'NO:', 'T1'),
     (row('ThickApp2', 'admin', m.APP, m.APPLOCAL, m.PLAIN, m.PW_API, lic='No'), 'BLOCKED', 'T2'),
     (row('Unknown', 'admin', NS, m.APPLOCAL, m.PLAIN, m.PW_API), 'CHECK', '?'),
     (row('Partial', 'admin', m.WEB, m.APPLOCAL, None, m.PW_API), 'INCOMPLETE', '?'),
@@ -42,34 +42,42 @@ CASES = [
     (row('SSOApp', 'admin', m.WEB, m.SSO, m.PLAIN, m.PW_WEB), 'CHECK', 'T3'),
     (row('MFAApp', 'admin', m.WEB, m.APPLOCAL, m.MFA, m.PW_NONE), 'YES: custom connector', 'T3'),
     # Known product with an out-of-the-box 14.6 plugin: the team's "No" must not cause a false custom build.
-    (row('Cisco router / switch (IOS)', 'enable', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'NO: built-in', 'T0'),
+    (row('Cisco router / switch (IOS)', 'enable', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'NO:', 'T0'),
     (row('Juniper SRX', 'root', m.SSH, m.APPLOCAL, m.PLAIN, m.PW_NET), 'YES: custom CPM plugin', 'T0'),
     # SSMS is an out-of-the-box component and SQL Server an out-of-the-box plugin.
-    (row('Microsoft SQL Server', 'sa', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO: built-in', 'T0'),
+    (row('Microsoft SQL Server', 'sa', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T0'),
     (row('ThickExtra', 'admin', m.APP, m.AD, m.EXTRA, m.PW_AD, lic='Yes'), 'YES: custom connector', 'T3'),
-    # PostgreSQL: no out-of-the-box plugin or component in 14.6 -> custom connector + ODBC plugin.
-    (row('PostgreSQL', 'postgres', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'),
-     'YES: custom connector + custom plugin', 'T2'),
-    # MySQL: out-of-the-box plugin, but no session component -> custom connector only.
-    (row('MySQL', 'root', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'YES: custom connector', 'T2'),
-    # vCenter: PSM-VSPHERE built in; vCenter SSO local account has no out-of-the-box plugin -> web-app plugin.
+    # PostgreSQL: Marketplace ODBC plugin (Trusted) and pgAdmin 4 component (Community) -> no build, T1.
+    (row('PostgreSQL', 'postgres', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T1'),
+    # MySQL: built-in plugin + Marketplace MySQL Workbench component (Trusted) -> no build, T1.
+    (row('MySQL', 'root', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'), 'NO:', 'T1'),
+    # vCenter: PSM-VSPHERE built in + Marketplace vCenter Web 7 CPM plugin (Community) -> no build, T0.
     (row('VMware vCenter (vSphere Client)', 'administrator@vsphere.local', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB),
-     'YES: custom CPM plugin', 'T0'),
+     'NO:', 'T0'),
     # Unknown database, team says Marketplace has it -> no build (CyberArk lead confirms).
-    (row('CockroachDB', 'root', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_DB, vendor=m.VENDOR_YES), 'NO: built-in', 'T1'),
+    (row('CockroachDB', 'root', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_DB, vendor=m.VENDOR_YES), 'NO:', 'T1'),
+    # Unknown database tool, nothing anywhere -> custom connector + custom ODBC plugin.
+    (row('Neo4j', 'neo4j', m.DBT, m.APPLOCAL, m.PLAIN, m.PW_DB, lic='Yes'),
+     'YES: custom connector + custom plugin', 'T2'),
+    # HPE iLO: Marketplace PSM component (Trusted) and Certified CPM plugin -> no build.
+    (row('HPE iLO', 'Administrator', m.WEB, m.APPLOCAL, m.PLAIN, m.PW_WEB), 'NO:', 'T1'),
+    # HashiCorp Vault userpass: nothing on the Marketplace -> custom plugin.
+    (row('HashiCorp Vault', 'userpass admin', m.WEB, m.APPLOCAL, m.EXTRA, m.PW_API), 'YES: custom CPM plugin', 'T1'),
 ]
 # Expected text in the Password-rotation column for selected cases (index -> prefix)
 ROTATION = {10: 'Built-in: Cisco Router plugin', 12: 'Built-in: Microsoft SQL Server plugin',
-            14: 'CUSTOM: ODBC database plugin', 15: 'Built-in: MySQL Server plugin',
-            17: 'Marketplace plugin'}
-SESSION = {12: 'Built-in: PSM-SQLServerMgmtStudio', 16: 'Built-in: PSM-VSPHERE'}
+            14: 'Marketplace: PostgreSQL ODBC plugin (Trusted)', 15: 'Built-in: MySQL Server plugin',
+            16: 'Marketplace: VMWare vCenter Web 7 - CPM', 17: 'Marketplace plugin', 18: 'CUSTOM: ODBC database plugin',
+            19: 'Marketplace: HP iLO - CPM (Certified)', 20: 'CUSTOM: REST/.NET plugin'}
+SESSION = {12: 'Built-in: PSM-SQLServerMgmtStudio', 14: 'Marketplace: PostgreSQL pgAdmin 4',
+           15: 'Marketplace: MySQL Workbench', 16: 'Built-in: PSM-VSPHERE', 19: 'Marketplace: HP iLO 5 - PSM'}
 # Exact reference lists (no duplicates; every YES ends with the Marketplace search and build standards)
-REF = {0: 'REF-6, REF-2', 14: 'REF-5, REF-3, REF-8, REF-11', 11: 'REF-6, REF-1, REF-8, REF-11',
-       17: 'REF-7, REF-8'}
-EXAMPLE = [('NO: built-in', 'T1', 6), ('YES: custom CPM plugin', 'T1', 2), ('NO: built-in', 'T0', 6),
+REF = {0: 'REF-6, REF-2', 11: 'REF-6, REF-1, REF-8, REF-11', 14: 'REF-8', 15: 'REF-8, REF-2',
+       16: 'REF-6, REF-8', 17: 'REF-7, REF-8', 18: 'REF-5, REF-3, REF-8, REF-11', 19: 'REF-8'}
+EXAMPLE = [('NO:', 'T1', 6), ('YES: custom CPM plugin', 'T1', 2), ('NO:', 'T0', 6),
            ('NOT FOR PSM', 'n/a', 1)]
 # Rows, YES, NO, NO build, CHECK, INCOMPLETE, BLOCKED, NOT FOR PSM (test rows + example rows)
-SUMMARY = [22, 9, 7, 0, 2, 1, 1, 2]
+SUMMARY = [25, 8, 11, 0, 2, 1, 1, 2]
 
 
 def main():

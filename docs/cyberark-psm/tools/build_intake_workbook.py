@@ -79,9 +79,9 @@ REFS = [
      DOCS + 'pasref/options%20-%20connection%20components.htm'),
     ('REF-7', 'Web applications for PSM: configure a web connector from the generic component (WebForm fields, '
               'including extra fields, redirects and MFA code generation)', DOCS + 'pasimp/psm_webapplication.htm'),
-    ('REF-8', 'CyberArk Marketplace (certified and community plugins). The catalogue needs a CyberArk Technical '
-              'Community login: the CyberArk lead searches it for every row that needs a custom build',
-     'https://cyberark.my.site.com/mplace/s/'),
+    ('REF-8', 'CyberArk (Idira) Marketplace catalogue: plugins and connectors marked Certified (built and supported '
+              'by CyberArk), Trusted (vendor) or Community. Browsing is public; downloading needs a customer login. '
+              'The CyberArk lead searches it before any custom build', 'https://marketplace.idira.pan.dev/catalog/'),
     ('REF-9', 'PAM Self-Hosted 14.6 release notes (14.6 is the LTS version this design is pinned to)',
      DOCS + 'release%20notes/rn-whatsnew14-6.htm'),
     ('REF-10', 'HashiCorp Vault userpass auth API ("Update password on user": '
@@ -92,7 +92,8 @@ REFS = [
 
 # Known products, from the 14.6 out-of-the-box lists (REF-2 plugins, REF-6 connection components).
 # (product, capability, guidance, session component, session status, password plugin, password status, basis)
-BUILT_IN, NOT_OOTB = 'Built-in', 'Not out-of-the-box'
+BUILT_IN, MARKET, NOT_OOTB = 'Built-in', 'Marketplace', 'Not available'
+MP = 'https://marketplace.idira.pan.dev/integrations/'
 KNOWN = [
     ('Windows Server', 'Infrastructure',
      'No custom build. Sessions: PSM-RDP. Passwords: Windows Local Accounts or Windows Domain plugin.',
@@ -111,16 +112,19 @@ KNOWN = [
      'No custom build when admins use SQL*Plus or Toad (PSM-SQLPlus, PSM-TOAD). Passwords: Oracle Database plugin.',
      'PSM-SQLPlus or PSM-TOAD', BUILT_IN, 'Oracle Database plugin', BUILT_IN, 'REF-2, REF-6'),
     ('MySQL', 'Database',
-     'Passwords: built-in MySQL Server plugin. No out-of-the-box session component for a MySQL client: '
-     'connector from the Marketplace or a custom connector.',
-     '', NOT_OOTB, 'MySQL Server plugin', BUILT_IN, 'REF-2, REF-6'),
+     'No custom build. Passwords: built-in MySQL Server plugin. Sessions: "MySQL Workbench" connection component '
+     'from the Marketplace (Trusted, by Oracle); a different MySQL client needs a custom connector.',
+     'MySQL Workbench (Trusted)', MARKET, 'MySQL Server plugin', BUILT_IN, 'REF-2, REF-6, REF-8',
+     MP + 'mysql-workbench/'),
     ('PostgreSQL', 'Database',
-     'No out-of-the-box plugin or component. Passwords: create a plugin with the ODBC Database Credentials '
-     'Management Framework (REF-3). Sessions: connector from the Marketplace or a custom connector.',
-     '', NOT_OOTB, 'ODBC plugin (to be created)', NOT_OOTB, 'REF-2, REF-3, REF-6'),
+     'No custom build. Passwords: "PostgreSQL" ODBC plugin from the Marketplace (Trusted). Sessions: "PostgreSQL '
+     'pgAdmin 4" connection component (Community, pgAdmin 4 v9.x): test it in non-production first.',
+     'PostgreSQL pgAdmin 4 (Community)', MARKET, 'PostgreSQL ODBC plugin (Trusted)', MARKET,
+     'REF-2, REF-3, REF-6, REF-8', MP + 'postgresql/ ; ' + MP + 'postgresql-pgadmin-4/'),
     ('SAP HANA', 'Database',
-     'Passwords: built-in SAP HANA plugin. No out-of-the-box session component for a HANA client.',
-     '', NOT_OOTB, 'SAP HANA plugin', BUILT_IN, 'REF-2, REF-6'),
+     'Passwords: built-in SAP HANA plugin (also on the Marketplace, Certified, v21). No session component for '
+     'a HANA client: custom connector.',
+     '', NOT_OOTB, 'SAP HANA plugin', BUILT_IN, 'REF-2, REF-6, REF-8', MP + 'sap-hana/'),
     ('Cisco router / switch (IOS)', 'Network',
      'No custom build. Sessions: PSM for SSH (PSMP-SSH). Passwords: built-in Cisco Router plugin. '
      'Other network vendors (Juniper, Palo Alto, F5, ...) have no out-of-the-box plugin.',
@@ -129,22 +133,32 @@ KNOWN = [
      'No custom build. Sessions: PSM for SSH. Passwords: built-in VMWare ESX/i plugin.',
      'PSMP-SSH', BUILT_IN, 'VMWare ESX/i plugin', BUILT_IN, 'REF-2, REF-6'),
     ('VMware vCenter (vSphere Client)', 'Virtualisation',
-     'Sessions: built-in PSM-VSPHERE component. Passwords: no out-of-the-box plugin for vCenter SSO accounts; '
-     'use AD accounts (built-in Domain plugin) where vCenter is joined to AD.',
-     'PSM-VSPHERE', BUILT_IN, '', NOT_OOTB, 'REF-2, REF-6'),
-    ('HPE iLO / Dell iDRAC', 'Out-of-band management',
-     'No out-of-the-box plugin or component. Sessions: configure a web connector (REF-7). Passwords: Marketplace '
-     'plugin if the CyberArk lead finds one (REF-8), otherwise a custom plugin.',
-     '', NOT_OOTB, '', NOT_OOTB, 'REF-2, REF-6, REF-7'),
+     'No custom build. Sessions: built-in PSM-VSPHERE. Passwords: "VMWare vCenter Web 7 - CPM" plugin for vCenter '
+     'local accounts (Marketplace, Community, Web Application CPM Plugin Framework): test it in non-production '
+     'first. AD-joined admins use the built-in Domain plugin.',
+     'PSM-VSPHERE', BUILT_IN, 'VMWare vCenter Web 7 - CPM (Community)', MARKET, 'REF-2, REF-6, REF-8',
+     MP + 'vmware-vcenter-web-7-cpm/'),
+    ('HPE iLO', 'Out-of-band management',
+     'No custom build. Passwords: "HP iLO - CPM" (Marketplace, Certified). Sessions: "HP iLO 5 - PSM" (Trusted; '
+     'iLO 4 also listed).',
+     'HP iLO 5 - PSM (Trusted)', MARKET, 'HP iLO - CPM (Certified)', MARKET, 'REF-2, REF-6, REF-8',
+     MP + 'hp-ilo-cpm/ ; ' + MP + 'hp-ilo-5-psm/'),
+    ('Dell iDRAC', 'Out-of-band management',
+     'No custom build. Passwords: "Dell iDRAC" (Marketplace, Certified). Sessions: "Dell DRAC 9 - PSM" (Trusted; '
+     'DRAC 8 also listed).',
+     'Dell DRAC 9 - PSM (Trusted)', MARKET, 'Dell iDRAC (Certified)', MARKET, 'REF-2, REF-6, REF-8',
+     MP + 'dell-idrac/ ; ' + MP + 'dell-drac-9-psm/'),
     ('HashiCorp Vault', 'Secrets Management',
-     'No out-of-the-box CyberArk plugin or component in 14.6. Web UI: configure a web connector (REF-7; the '
-     'auth-method drop-down is an extra field). Admins on LDAP/AD login: built-in Domain plugin, no custom '
-     'build. Vault-local "userpass" accounts: custom REST plugin using the HashiCorp password-update API '
-     '(REF-10). Root token and unseal/recovery keys: not for PSM; Tier 0 offline custody (DEC-17).',
-     '', NOT_OOTB, '', NOT_OOTB, 'REF-2, REF-6, REF-7, REF-10'),
+     'No out-of-the-box plugin or component in 14.6, and no Vault plugin or connector on the Marketplace (searched '
+     f'{CHECKED_ON}: "HashiCorp" returns only Terraform providers for CyberArk Secrets Manager). Web UI: configure '
+     'a web connector (REF-7; the auth-method drop-down is an extra field). Admins on LDAP/AD login: built-in '
+     'Domain plugin, no custom build. Vault-local "userpass" accounts: custom REST plugin using the HashiCorp '
+     'password-update API (REF-10). Root token and unseal/recovery keys: not for PSM; Tier 0 offline custody '
+     '(DEC-17).', '', NOT_OOTB, '', NOT_OOTB, 'REF-2, REF-6, REF-7, REF-8, REF-10', 'None found'),
 ]
+KNOWN = [k if len(k) == 9 else k + ('Out of the box (no Marketplace download needed)',) for k in KNOWN]
 APP_LIST = [k[0] for k in KNOWN] + ['Other (type the name)']
-KP_RANGE = f"'Known products'!$A$3:$H${2 + len(KNOWN)}"
+KP_RANGE = f"'Known products'!$A$3:$I${2 + len(KNOWN)}"
 KP_SESSION, KP_SESSION_STATUS, KP_PLUGIN, KP_PLUGIN_STATUS = 4, 5, 6, 7
 
 # Team-tab columns: (header, width, list name or None, help text for START HERE)
@@ -223,8 +237,9 @@ def formulas(r):
         f'IF(OR({c["account"]}="{SSO}",{c["account"]}="{CERT}",{c["login"]}="{MFA}",{c["login"]}="{CAPTCHA}"),'
         f'"CUSTOM: complex connector (T3)",'
         f'IF({kp(KP_SESSION_STATUS)}="{BUILT_IN}","Built-in: "&{kp(KP_SESSION)},'
+        f'IF({kp(KP_SESSION_STATUS)}="{MARKET}","Marketplace: "&{kp(KP_SESSION)},'
         f'IF({c["access"]}="{WEB}","Configure: web connector",'
-        f'IF({c["login"]}="{EXTRA}","CUSTOM: complex connector (T3)","CUSTOM: connector (T2)"))))))))))')
+        f'IF({c["login"]}="{EXTRA}","CUSTOM: complex connector (T3)","CUSTOM: connector (T2)")))))))))))')
     rotation = (
         f'=IF({blank},"",IF(COUNTBLANK({c["account"]})+COUNTBLANK({c["pw"]})>0,"-",'
         f'IF({c["account"]}="{AD}","Built-in: Windows Domain plugin",'
@@ -235,10 +250,11 @@ def formulas(r):
         f'IF({c["pw"]}="{PW_NIX}","Built-in: Unix plugin",'
         f'IF({c["pw"]}="{PW_NONE}","Concession: cannot be rotated",'
         f'IF({kp(KP_PLUGIN_STATUS)}="{BUILT_IN}","Built-in: "&{kp(KP_PLUGIN)},'
+        f'IF({kp(KP_PLUGIN_STATUS)}="{MARKET}","Marketplace: "&{kp(KP_PLUGIN)},'
         f'IF({c["vendor"]}="{VENDOR_YES}","Marketplace plugin (CyberArk lead confirms)",'
         f'IF({c["pw"]}="{PW_DB}","CUSTOM: ODBC database plugin",'
         f'IF({c["pw"]}="{PW_NET}","CUSTOM: terminal (TPC) plugin",'
-        f'IF({c["pw"]}="{PW_API}","CUSTOM: REST/.NET plugin","CUSTOM: web-app plugin"))))))))))))))')
+        f'IF({c["pw"]}="{PW_API}","CUSTOM: REST/.NET plugin","CUSTOM: web-app plugin")))))))))))))))')
     s, rt = c['session'], c['rotation']
     verdict = (
         f'=IF({blank},"",IF({c["missing"]}>0,"INCOMPLETE: answer every white cell",'
@@ -248,10 +264,11 @@ def formulas(r):
         f'IF(AND(LEFT({s},6)="CUSTOM",LEFT({rt},6)="CUSTOM"),"YES: custom connector + custom plugin",'
         f'IF(LEFT({s},6)="CUSTOM","YES: custom connector",'
         f'IF(LEFT({rt},6)="CUSTOM","YES: custom CPM plugin",'
-        f'IF(LEFT({rt},10)="Concession","NO build: concession needed","NO: built-in or configuration only")))))))))')
+        f'IF(LEFT({rt},10)="Concession","NO build: concession needed","NO: built-in, Marketplace or configuration")))))))))')
     tier = (f'=IF({blank},"",IF(LEFT({s},8)="Built-in","T0",IF(LEFT({s},9)="Configure","T1",'
+            f'IF(LEFT({s},11)="Marketplace",IF(IFERROR(SEARCH("Certified",{s}),0)>0,"T0","T1"),'
             f'IF(IFERROR(SEARCH("(T2)",{s}),0)>0,"T2",IF(IFERROR(SEARCH("(T3)",{s}),0)>0,"T3",'
-            f'IF(LEFT({s},7)="NOT PSM","n/a","?"))))))')
+            f'IF(LEFT({s},7)="NOT PSM","n/a","?")))))))')
     t = c['tier']
     conn_days = (f'IF({t}="T0","0.5-1",IF({t}="T1","1-3",IF({t}="T2","3-8",IF({t}="T3","8-20",'
                  f'IF({t}="n/a","0","?")))))')
@@ -262,16 +279,16 @@ def formulas(r):
                  f'IF(LEFT({rt},7)="NOT PSM","0","?"))))))))')
     effort = f'=IF({blank},"","connector "&{conn_days}&" + plugin "&{plug_days})'
     conn_ref = (f'IF(OR({s}="-",{s}="CHECK",LEFT({s},7)="NOT PSM"),"",IF(LEFT({s},8)="Built-in","REF-6",'
-                f'IF(LEFT({s},9)="Configure","REF-7","REF-5")))')
+                f'IF(LEFT({s},9)="Configure","REF-7",IF(LEFT({s},11)="Marketplace","REF-8","REF-5"))))')
     plug_ref = (f'IF(LEFT({rt},8)="Built-in","REF-2",'
-                f'IF(LEFT({rt},11)="Marketplace","REF-8",IF(IFERROR(SEARCH("ODBC",{rt}),0)>0,"REF-3",'
+                f'IF(LEFT({rt},11)="Marketplace",IF(LEFT({s},11)="Marketplace","","REF-8"),IF(IFERROR(SEARCH("ODBC",{rt}),0)>0,"REF-3",'
                 f'IF(IFERROR(SEARCH("web-app",{rt}),0)>0,"REF-4",'
                 f'IF(LEFT({rt},6)="CUSTOM","REF-1","")))))')
     # Every custom build: search the Marketplace first (REF-8), then follow the build standards (REF-11).
     build_ref = f'IF(LEFT({c["verdict"]},3)="YES","REF-8 REF-11","")'
     ref = f'=IF({blank},"",SUBSTITUTE(TRIM({conn_ref}&" "&{plug_ref}&" "&{build_ref})," ",", "))'
     known = (f'=IF({blank},"",IFERROR(VLOOKUP({c["app"]},{KP_RANGE},3,FALSE),'
-             f'"Not in the catalogue: not out-of-the-box in 14.6; CyberArk lead checks the Marketplace (REF-8)"))')
+             f'"Not in the catalogue: CyberArk lead checks the Marketplace (REF-8)"))')
     missing = f'=IF({blank},"",COUNTBLANK({c["access"]}:{c["test"]}))'
     total = (f'=IF({blank},"",IF(COUNT({c["num"]},{c["per"]})=2,'
              f'{c["num"]}*{c["per"]},""))')
@@ -452,7 +469,7 @@ def build(path=OUT, test_rows=None):
     row += 2
     ws.cell(row=row, column=2, value='What the CyberArk verdict means').font = Font(bold=True, size=13)
     meanings = [
-        ('NO: built-in or configuration only', 'CyberArk already supports it. Nothing to build.'),
+        ('NO: built-in, Marketplace or configuration', 'CyberArk already supports it. Nothing to build.'),
         ('NO build: concession needed', 'The password cannot be rotated. Security approves an exception.'),
         ('YES: custom connector', 'CyberArk must build a PSM connector so the session can log in for you.'),
         ('YES: custom CPM plugin', 'CyberArk must build a plugin to change the password automatically.'),
@@ -528,17 +545,19 @@ def build(path=OUT, test_rows=None):
 
     # Known products -----------------------------------------------------------------------------------
     kp = wb.create_sheet('Known products')
-    kp['A1'] = (f'Known products: what CyberArk PAM Self-Hosted 14.6 supports out of the box (checked {CHECKED_ON} '
-                'against the 14.6 Target account plugins and Connection components pages, REF-2 and REF-6). '
-                '"Not out-of-the-box" means a Marketplace item or a custom build: the CyberArk lead checks the '
-                'Marketplace (REF-8, login required).')
+    kp['A1'] = (f'Known products (checked {CHECKED_ON}). "Built-in" = ships with PAM Self-Hosted 14.6 (Target account '
+                'plugins REF-2, Connection components REF-6). "Marketplace" = listed in the CyberArk Marketplace '
+                'catalogue (REF-8) as Certified (CyberArk), Trusted (vendor) or Community: download it, no build. '
+                '"Not available" = neither: custom build. The CyberArk lead confirms the 14.6 compatibility of a '
+                'Marketplace item when downloading it.')
     kp['A1'].font = Font(bold=True, size=12, color='1F3A5F')
     kp['A1'].alignment = WRAP
-    kp.merge_cells('A1:H1')
-    kp.row_dimensions[1].height = 48
+    kp.merge_cells('A1:I1')
+    kp.row_dimensions[1].height = 64
     for i, (h, w) in enumerate([('Product', 30), ('Capability', 18), ('CyberArk guidance', 70),
-                                ('Session component (14.6)', 24), ('Session status', 16),
-                                ('Password plugin (14.6)', 28), ('Password status', 16), ('Source', 20)], 1):
+                                ('Session component', 26), ('Session status', 14),
+                                ('Password plugin', 30), ('Password status', 14), ('Source', 20),
+                                ('Marketplace listing (REF-8)', 60)], 1):
         cell = kp.cell(row=2, column=i, value=h)
         cell.font, cell.fill, cell.border = Font(bold=True, color='FFFFFF'), NAVY, BOX
         cell.alignment = Alignment(wrap_text=True, vertical='center')
@@ -577,11 +596,11 @@ def build(path=OUT, test_rows=None):
         'Token or API key only -> NOT FOR PSM (no password to inject or rotate; Tier 0 or redesign).',
         'Session: RDP -> built-in PSM-RDP (T0); SSH -> built-in PSM for SSH (T0); SSO, certificate, MFA or CAPTCHA '
         '-> custom complex connector (T3); product with an out-of-the-box 14.6 component on "Known products" '
-        '(for example SSMS, SQL*Plus, Toad, vSphere) -> built-in (T0); web page -> configure a web connector (T1, '
+        '(for example SSMS, SQL*Plus, Toad, vSphere) -> built-in (T0); a Marketplace component listed there (for example MySQL Workbench, pgAdmin 4, iLO, DRAC) -> Marketplace (T0 if Certified, otherwise T1); web page -> configure a web connector (T1, '
         'REF-7); any other database tool or installed program -> custom connector (T2), or T3 with an extra login field.',
         'Password: AD account -> built-in Domain plugin; Windows local -> Windows Local Accounts plugin; '
         'Linux/Unix -> Unix plugin; cannot be changed -> concession; product with an out-of-the-box 14.6 plugin '
-        'on "Known products" (for example SQL Server, Oracle, MySQL, SAP HANA, Cisco Router, ESX/i) -> built-in; '
+        'on "Known products" (for example SQL Server, Oracle, MySQL, SAP HANA, Cisco Router, ESX/i) -> built-in; a Marketplace plugin listed there (for example PostgreSQL, iLO, iDRAC, vCenter local accounts) -> Marketplace; '
         'vendor Marketplace item -> Marketplace plugin (CyberArk lead confirms); otherwise database -> custom ODBC '
         'plugin (REF-3), network device -> custom TPC plugin, API -> custom REST/.NET plugin, web page only -> '
         'custom web-app plugin (REF-4).',

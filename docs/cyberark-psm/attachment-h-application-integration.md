@@ -96,27 +96,30 @@ the same verdict. The rules are listed on the *CyberArk reference* tab and, in o
    CAPTCHA → custom complex connector (T3); a product with an out-of-the-box 14.6 connection component on
    *Known products* (PSM-SQLServerMgmtStudio, PSM-SQLPlus, PSM-TOAD, PSM-VSPHERE) → built-in (T0); web
    page → configure a web connector from the generic component (T1, REF-7); any other database tool or
-   installed program → custom connector (T2), or T3 with an extra field.
+   installed program → custom connector (T2), or T3 with an extra field. A Marketplace connection
+   component listed on *Known products* (MySQL Workbench, pgAdmin 4, HP iLO 5, Dell DRAC 9) → Marketplace:
+   T0 if *Certified*, otherwise T1 (test it in non-production first).
 6. **Password:** an AD account → built-in Windows Domain plugin, whatever the application; Windows local →
    Windows Local Accounts plugin; Linux/Unix → Unix plugin; cannot be changed → concession; a product with
    an out-of-the-box 14.6 plugin on *Known products* (Microsoft SQL Server, Oracle, MySQL, SAP HANA, Cisco
    Router, VMWare ESX/i), so a team's "No" cannot create a false custom build → built-in; a Marketplace
-   item named by the team → Marketplace (the CyberArk lead confirms); otherwise database → custom ODBC
+   plugin listed on *Known products* (PostgreSQL, HP iLO, Dell iDRAC, vCenter local accounts) →
+   Marketplace; a Marketplace item named by the team → Marketplace (the CyberArk lead confirms); otherwise database → custom ODBC
    plugin (REF-3), network device → custom TPC plugin, API → custom REST/.NET plugin, web page only →
    custom web-app plugin (REF-4).
 7. A "No" or "Not sure" about a vendor integration means a custom build until the CyberArk lead finds a
    Marketplace item. Every *YES* row therefore lists REF-8: the build starts with a Marketplace search,
    never with code.
 
-The verdict is one of: *NO: built-in or configuration only*; *NO build: concession needed*; *YES: custom
+The verdict is one of: *NO: built-in, Marketplace or configuration*; *NO build: concession needed*; *YES: custom
 connector*; *YES: custom CPM plugin*; *YES: custom connector + custom plugin*; *CHECK*; *BLOCKED*;
 *NOT FOR PSM*; *INCOMPLETE*. The tier and effort columns use the tables below; the reference column names
 the official document for each row. The CyberArk lead confirms each verdict at G1; a confirmed *YES*
 enters the connector and plugin plan (WP37).
 
 **Verification.** The rules are regression-tested: `tools/test_intake_workbook.py` builds a copy of the
-workbook with 18 edge-case rows plus the example, calculates every formula and checks each verdict, tier,
-session, plugin, reference list and summary count (38 checks). It also checks the file features other
+workbook with 21 edge-case rows plus the example, calculates every formula and checks each verdict, tier,
+session, plugin, reference list and summary count (52 checks). It also checks the file features other
 spreadsheet apps rely on. The workbook was opened in Apple Numbers (2026-12-08): all 7,483 formulas
 imported, answers are pop-up menus, verdict colours show, no warnings appear, and rows typed into a blank
 team tab produced the same verdicts and summary counts as the test. Run the test after any change to the
@@ -125,8 +128,9 @@ generator.
 ### Worked example: Secrets Management — HashiCorp Vault
 
 The *EXAMPLE* tab shows why one application needs several rows. HashiCorp Vault has no out-of-the-box CPM
-plugin or connection component in 14.6 (REF-2, REF-6, checked 2026-12-08). The Marketplace catalogue needs a
-CyberArk Technical Community login, so the CyberArk lead searches it at G1 before any build.
+plugin or connection component in 14.6 (REF-2, REF-6). It has none on the Marketplace either: searching the
+catalogue for "HashiCorp" on 2026-12-08 returned only two Terraform providers for CyberArk Secrets Manager
+(REF-8).
 
 | Row (admin accounts) | Key answers | Verdict | Why |
 |---|---|---|---|
@@ -149,7 +153,7 @@ the need for a custom plugin for everyone except the break-glass `userpass` acco
 | REF-5 | [PSM connectors (out-of-the-box, Marketplace, Custom Universal Connectors)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/psm_connectors.htm) |
 | REF-6 | [Connection components: the out-of-the-box PSM and PSM for SSH list](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasref/options%20-%20connection%20components.htm) |
 | REF-7 | [Web applications for PSM (generic web connector, WebForm fields)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/psm_webapplication.htm) |
-| REF-8 | [CyberArk Marketplace](https://cyberark.my.site.com/mplace/s/) (catalogue needs a CyberArk Technical Community login) |
+| REF-8 | [CyberArk (Idira) Marketplace catalogue](https://marketplace.idira.pan.dev/catalog/) (browsing is public; downloads need a customer login) |
 | REF-9 | [PAM Self-Hosted 14.6 release notes (LTS)](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/release%20notes/rn-whatsnew14-6.htm) |
 | REF-10 | [HashiCorp Vault userpass auth API](https://developer.hashicorp.com/vault/api-docs/auth/userpass) |
 | REF-11 | This attachment: tiers, effort, test scenarios and engineering standards |
@@ -163,16 +167,24 @@ box in 14.6 are:
 - **Connection components:** PSM-RDP, PSM-SQLServerMgmtStudio, PSM-SQLPlus, PSM-TOAD, PSM-VSPHERE,
   PSMP-SSH and others.
 
-Not out of the box (Marketplace or custom):
+Not out of the box. The Marketplace catalogue (REF-8, which moved to marketplace.idira.pan.dev and can now be
+browsed without a login) was searched on 2026-12-08 for each of these:
 
-- PostgreSQL (ODBC plugin, REF-3);
-- network vendors other than Cisco;
-- vCenter SSO accounts;
-- iLO and iDRAC;
-- HashiCorp Vault.
+| Product | Marketplace password plugin | Marketplace session component |
+|---|---|---|
+| PostgreSQL | [PostgreSQL](https://marketplace.idira.pan.dev/integrations/postgresql/) (ODBC; Trusted) | [PostgreSQL pgAdmin 4](https://marketplace.idira.pan.dev/integrations/postgresql-pgadmin-4/) (Community; pgAdmin 4 v9.x) |
+| MySQL | Built in (MySQL Server) | [MySQL Workbench](https://marketplace.idira.pan.dev/integrations/mysql-workbench/) (Trusted) |
+| SAP HANA | Built in (also [SAP HANA](https://marketplace.idira.pan.dev/integrations/sap-hana/), Certified, v21) | None found for a HANA client |
+| VMware vCenter | [VMWare vCenter Web 7 - CPM](https://marketplace.idira.pan.dev/integrations/vmware-vcenter-web-7-cpm/) (local accounts; Community) | Built in (PSM-VSPHERE) |
+| HPE iLO | [HP iLO - CPM](https://marketplace.idira.pan.dev/integrations/hp-ilo-cpm/) (Certified) | [HP iLO 5 - PSM](https://marketplace.idira.pan.dev/integrations/hp-ilo-5-psm/) (Trusted) |
+| Dell iDRAC | [Dell iDRAC](https://marketplace.idira.pan.dev/integrations/dell-idrac/) (Certified) | [Dell DRAC 9 - PSM](https://marketplace.idira.pan.dev/integrations/dell-drac-9-psm/) (Trusted) |
+| HashiCorp Vault | **None** | **None** |
 
-The Marketplace catalogue (REF-8) could not be read without a customer login. It is the one check left for
-the CyberArk lead at G1 [CA].
+*Certified* items are built and supported by CyberArk. *Trusted* items come from the vendor, and
+*Community* items from other contributors. All three count as "no custom build" in the workbook. A
+non-certified item is tier T1 and is proven in non-production first. The listings do not state their
+supported PAM versions. The CyberArk lead confirms 14.6 compatibility when downloading each item, which
+needs a customer login [CA].
 
 ### Question background (CyberArk team)
 

@@ -8,6 +8,34 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: Marketplace checked
+
+The CyberArk Marketplace has moved to `marketplace.idira.pan.dev`, and its catalogue can now be browsed
+without a login (downloads still need one). Every product the workbook marks as not out-of-the-box was
+searched there, so the workbook now knows the Marketplace items as well as the built-in ones.
+
+### Changed
+- **Known products** has a third status, *Marketplace*, alongside *Built-in* and *Not available*. It also
+  has a column linking each Marketplace listing. Findings:
+  - **PostgreSQL:** ODBC plugin (Trusted) and pgAdmin 4 component (Community).
+  - **MySQL:** Workbench component (Trusted).
+  - **vCenter:** local-account CPM plugin (Community).
+  - **HPE iLO:** CPM plugin (Certified) and iLO 5 PSM component (Trusted).
+  - **Dell iDRAC:** CPM plugin (Certified) and DRAC 9 PSM component (Trusted).
+  - **HashiCorp Vault:** nothing. A search for "HashiCorp" returns only Terraform providers.
+  - iLO and iDRAC are now separate rows.
+- **Rules:** a Marketplace item on *Known products* means no custom build. The connector tier is T0 if the
+  item is *Certified*, otherwise T1.
+- **Verdict label:** "NO: built-in or configuration only" is now "NO: built-in, Marketplace or
+  configuration".
+- **REF-8** points to the new public catalogue.
+
+### Verified
+- `test_intake_workbook.py`: 52 checks, all passing, now with 21 edge cases (adds iLO, Neo4j and Vault
+  `userpass`).
+- Reopened in Apple Numbers: no import warnings. An iLO row typed into a blank tab gives *Marketplace* for
+  both session and plugin, *NO*, tier T1, REF-8.
+
 ## 2026-12-08 — CyberArk PSM intake workbook: verified 14.6 catalogue, tested in Apple Numbers
 
 The intake workbook's catalogue and references are now taken from the 14.6 documentation pages, read in a
