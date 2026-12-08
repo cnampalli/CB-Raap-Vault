@@ -13,27 +13,20 @@
 
 ## About this document
 
-This detailed design is a standalone, implementable specification: every component, specification, zone,
-firewall flow, protocol, port, certificate, control and recovery procedure needed to build and accredit
-the platform is stated here, so a network engineer, security architect, enterprise architect or build
-engineer can deliver it from this document alone.
+This detailed design is a standalone, implementable specification: every component, zone, firewall flow,
+protocol, port, certificate, control and recovery procedure needed to build and accredit the platform is
+stated here. "Classification" means one of the three security domains (OFFICIAL, PROTECTED, SECRET);
+counts are per classification unless stated. Each classification is built identically; the PROTECTED
+non-production environment is built to production specification so that per-node capacity and every
+integration are proven before the authority to operate.
 
-**Source tags.** **[CA ✓]** marks a CyberArk fact verified against the current CyberArk PAM Self-Hosted
-documentation during authoring (2026-12-08); the checks are recorded in
-[1.1](#11-reference-documents). **[CA]** marks a CyberArk documentation fact to be confirmed against the
-version-pinned 14.6 page before baseline. **[ISM]** cites an Australian Government *Information Security
-Manual* control, verified verbatim against the ISM (September 2026) and listed in
-[1.1](#11-reference-documents). *(to be validated)* marks
-any other unconfirmed statement, with the confirming check named.
-
-**Identifier prefixes.** A assumption, C constraint, DEC design decision, DEP dependency, R risk,
-F firewall flow, NP non-production flow, EX/IN external/internal interface, NFR non-functional
-requirement, HA/DR test case, Q open item.
-
-**Conventions.** Australian English throughout. "Classification" means one of the three security domains
-(OFFICIAL, PROTECTED, SECRET). Counts are per classification unless stated. Each classification is built
-identically; the PROTECTED non-production environment is built to production specification so that
-per-node capacity and every integration are proven before the authority to operate.
+**Tags.** **[CA ✓]** = CyberArk fact verified against current CyberArk PAM Self-Hosted documentation
+during authoring, recorded in [1.1](#11-reference-documents); **[CA]** = CyberArk documentation statement
+to confirm against the version-pinned 14.6 page at baseline; **[ISM]** = control verified verbatim against
+the ISM (September 2026); *(to be validated)* = any other unconfirmed statement, with its check named.
+**Identifier prefixes:** A assumption, C constraint, DEC decision, DEP dependency, R risk, F firewall
+flow, NP non-production flow, EX/IN external/internal interface, NFR non-functional requirement,
+HA/DR test case, Q open item.
 
 ---
 
@@ -250,7 +243,7 @@ before build (Q-NET).
 | C3 | Local block storage only for CyberArk components (DEC-13), for consistency, performance and supportability; network file and object storage are excluded for CyberArk data (aligned to CyberArk storage guidance; confirmed at baseline). | Storage design per [3.4](#34-virtualisation-specifications) and [4.2](#42-data-at-rest-security). |
 | C4 | CyberArk's AWS/Azure sizing caps a PSM server at 60 concurrent sessions (31–60 tier = 16 vCPU/32 GB); on-premises self-hosted guidance states a 100-session ceiling. This design adopts the conservative 60-session basis with a 42-session (70%) design limit per node [CA ✓]. | Node and pool sizing, [2.13](#213-designed-capacity). |
 | C5 | Windows Server 2022 for PSM (2022 and 2025 both supported [CA ✓]; 2022 chosen as the current SOE); RHEL 8.8+ for PSMP/PTA; service life ends October 2031. | Lifecycle, [9.1](#91-licence-and-vendor-support). |
-| C6 | One CyberArk version per load-balanced pool [CA]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
+| C6 | Design rule: one CyberArk version per load-balanced pool (upgraded as a unit); all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name. | Build and upgrade, [3.6](#36-configuration-management), [9.2](#92-patch-management). |
 | C7 | ServiceNow is a hard dependency for ticket validation. | Emergency path required ([8.4](#84-it-service-management-approach)). |
 | C8 | Active Directory is a hard dependency for LDAP/PKIPN login, PSM domain logon and PSMP AD Bridge. | Internal emergency users and Tier 0 offline recovery ([2.14](#214-logical-tiers), [6.2](#62-resilience)). |
 | C9 | Revocation checking is fail-closed. | OCSP with CRL fallback, monitored; internal emergency users as the fallback ([5](#5-authentication-authorisation-audit)). |
@@ -590,7 +583,7 @@ combined). Site topology and load balancing:
 | Placement | Pools split across the two sites with host anti-affinity: no two nodes of a pool share a host |
 | Storage | Local block storage only (DEC-13): a VM disk on a datastore or a SAN LUN, NTFS (Windows) or XFS/ext4 (RHEL); no NFS, SMB or object storage mounted at runtime |
 | Recording volumes | PSM temporary recordings on a separate local SSD-tier volume; PSMP on local disk; never a network share, so a file-server outage cannot stop recording [CA] |
-| Snapshots | No array or VM snapshots of a running Vault as backup or DR — they can capture an inconsistent Vault [CA]; session nodes are rebuilt from automation, not restored from snapshot |
+| Snapshots | Design rule: array and VM snapshots of a running Vault are not used as backup or DR (risk of an inconsistent capture); session nodes are rebuilt from automation, not restored from snapshot |
 | Profiles | PSM uses local, temporary profiles cleaned up at logoff; no roaming profiles or folder redirection [CA] |
 | Storage outside CyberArk | The enterprise backup target, the recording archive (on-premises S3-compatible object storage with object lock) and Ansible software staging; each accredited at its classification |
 
@@ -617,7 +610,7 @@ DCE.
 | Build and configuration | Ansible for every CyberArk component where a validated role exists (DEC-11), using CyberArk's published roles once validated against 14.6; offline in SECRET. Any node of any role rebuilds from automation |
 | Baseline | Platforms, Safes, roles, CPM policies and connection components built to Attachment F (RD7); the tested non-production configuration is tagged as the production baseline and imported with no manual change |
 | Drift control | A configuration-compliance scan against this design runs in the PVT; the drift check must match the tagged baseline before a wave goes live; deviations go through design change control (R12) |
-| Version consistency | One CyberArk version per pool [CA]; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name (C6) |
+| Version consistency | One CyberArk version per pool; all PSMP nodes in a pool share one SSH host key; PSM certificates carry the wide-IP name (C6) |
 | Configuration backup | Every new server's configuration backed up with 30-day retention; a configuration restore tested for each role |
 | Records | As-built records (RD3) match this design or record approved deviations; risk, decision, concession and defect registers maintained through to handover |
 
@@ -652,7 +645,7 @@ smart-card issuing CAs to the PVWA trust stores; existing PVWA server certificat
 | Credentials, audit, metadata, recordings | Held in Safes on the Vault's own block volumes, encrypted at rest under CyberArk's hierarchical model — per-object AES-256 keys, an RSA-2048 key pair, a server key that starts the Vault (held in an HSM where one is used, Q-STOR) and a recovery key for restoration [CA ✓] |
 | Recording storage | Growth of the Vault and DR Vault block storage on a performance tier, with separate volumes for the OS, the Vault software and Safe data [CA] |
 | Temporary recordings on nodes | Local SSD-tier volume (PSM) or local disk (PSMP), cleaned up after upload; never a network share [CA] |
-| Backups | Made by CyberArk's replication utility to a dedicated local-disk backup server, then copied onward by the enterprise backup; no array/VM snapshots of a running Vault [CA] |
+| Backups | Made by CyberArk's replication utility to a dedicated local-disk backup server, then copied onward by the enterprise backup; no array/VM snapshots of a running Vault |
 | Recording archive | On-premises S3-compatible object storage with object lock (WORM); accredited at the classification; legal hold by object lock |
 | Tier 0 / Tier 1 escrow | Offline sealed envelopes with split knowledge (Tier 0); sealed envelopes or an encrypted export refreshed each rotation (Tier 1) |
 
@@ -806,7 +799,7 @@ administration sessions are always-alerted use cases.
 | Restore test | In the PVT and quarterly thereafter, a backup is restored to an isolated recovery host in the same classification (Q-DR), never to non-production; elapsed time recorded (DR-03) |
 | Configuration backup | Every new server's configuration backed up with 30-day retention; a restore tested for each role |
 | Recording protection | Recordings uploaded to recording Safes and replicated to the DR Vault; archived to object storage at end of active period or when storage runs short |
-| Exclusion | No array or VM snapshot of a running Vault is used as backup or DR [CA] |
+| Exclusion | No array or VM snapshot of a running Vault is used as backup or DR |
 
 ## 6.2 Resilience
 
