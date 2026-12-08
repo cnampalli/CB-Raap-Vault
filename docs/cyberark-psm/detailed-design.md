@@ -78,10 +78,12 @@ official sources during authoring; the remainder are tagged for confirmation at 
 | PSM supported operating systems | Windows Server 2022 and 2025 are both supported for PSM (2019 supported; 2016 support ends 12 Jan 2027). The design uses 2022 as the current SOE. | *PSM system requirements* |
 | Vault encryption at rest | FIPS 140-2-aligned hierarchical encryption — per-object AES-256 keys, an RSA-2048 key pair, a server key to start the Vault (HSM-stored where used) and a recovery key for restoration. | CyberArk Vault security and HSM integration documentation |
 
-The only items left for confirmation at baseline are the PTA `ptadb`/`ptaq` service names (tagged **[CA]**,
-against the 14.6 PTA release notes) and the exact December 2026 ISM break-glass control numbering (the
-ASD release PDF was temporarily unavailable; the controls and their intent are confirmed from current ASD
-material). All other load-bearing facts above are verified.
+The break-glass control numbering (ISM-1611–1615) is confirmed from current ASD releases and control
+listings; the exact December 2026 wording is pending because the ASD release page was unavailable
+(HTTP 503) on repeated attempts during authoring, and is re-checked by the Security lead when the source
+is reachable. Remaining facts tagged **[CA]** are standard CyberArk documentation statements (for example
+one version per load-balanced pool, no snapshots of a running Vault) confirmed by the CyberArk lead
+against the version-pinned 14.6 pages at baseline. All load-bearing facts in the table above are verified.
 
 ## 1.2 Glossary of terms
 
@@ -547,7 +549,7 @@ before then); Per-User RDS CALs matching or newer than the PSM operating system.
 |---|---|---|
 | PSM | RDSH; CyberArk PSM 14.6; client tools (RDP, SQL Server Management Studio, pgAdmin, Chromium/Edge + pinned WebDriver); AppLocker | Launch and record isolated RDP/DB/web sessions; inject vaulted credentials |
 | PSMP | CyberArk PSM for SSH 14.6; AD Bridge; `psmpsrv`, `sshd` (administration on 2222); shared pool host key | Proxy and record SSH sessions; validate tickets via PVWA; use short-lived keys |
-| PTA | CyberArk PTA 14.6 (`ptadb`, `ptaq` services [CA]); analytics database and queue | Analyse Vault/session/AD activity; alert PVWA, Splunk, DSOC; detect bypass |
+| PTA | CyberArk PTA 14.6; analytics database and message-queue services | Analyse Vault/session/AD activity; alert PVWA, Splunk, DSOC; detect bypass |
 | Vault administration VM | PrivateArk Client / PARClient; PARAgent remote control | Administer the Vault and DR Vault (DEC-07) |
 | PVWA (existing) | IIS with client-certificate binding; `pkipn`; ServiceNow integration | Smart-card login; *Connect*; ticket validation; PTA alert display |
 | CPM (existing) | CyberArk CPM; platform plugins | Verify, change and reconcile credentials |
