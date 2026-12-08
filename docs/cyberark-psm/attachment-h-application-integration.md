@@ -122,8 +122,13 @@ workbook with 21 edge-case rows plus the example, calculates every formula and c
 session, plugin, reference list and summary count (52 checks). It also checks the file features other
 spreadsheet apps rely on. The workbook was opened in Apple Numbers (2026-12-08): all 7,483 formulas
 imported, answers are pop-up menus, verdict colours show, no warnings appear, and rows typed into a blank
-team tab produced the same verdicts and summary counts as the test. Run the test after any change to the
-generator.
+team tab produced the same verdicts and summary counts as the test. The test copy (21 edge-case rows) was
+also converted to a Google Sheet (2026-12-08) and exported back to .xlsx: Google's own calculation matched
+all 49 expected values (verdicts, tiers, plugins, components, references, example rows, summary), no cell showed an error, and all 7,483 formulas, the 9 drop-down lists and the 7
+verdict colour rules survived the round trip. Microsoft Excel itself has not been tested; it is the format
+the file is written in and uses only long-standing Excel functions (IF, AND, OR, VLOOKUP, IFERROR, COUNT, COUNTIF, COUNTBLANK, SUM,
+LEFT, SEARCH, SUBSTITUTE, TRIM), so the Numbers and Google results are strong evidence, not proof. Open it once in Excel before
+sending it out. Run the test after any change to the generator.
 
 ### Worked example: Secrets Management — HashiCorp Vault
 

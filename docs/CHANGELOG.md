@@ -8,6 +8,18 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-08 — CyberArk PSM intake workbook: tested in Google Sheets
+
+- Excel is not installed here, so Google Sheets stood in for it. The regression-test copy of the workbook
+  (21 edge-case rows plus the example) was uploaded to Google Drive, converted to a Google Sheet and
+  exported back to .xlsx, so the values in the export are Google's own calculation.
+- All 49 expected values matched the `formulas` test (verdicts, tiers, plugin and component text,
+  reference lists, example rows, summary counts). No cell showed an error. All 7,483 formulas, 9 drop-down
+  lists and 7 verdict colour rules survived the round trip.
+- Attachment H's Verification paragraph now records this and says plainly that Excel itself is still
+  untested: open the file once in Excel before sending it to teams.
+- Test copy in Drive: "CyberArk PSM intake workbook (Google Sheets test)" (scratch; safe to delete).
+
 ## 2026-12-08 — CyberArk PSM intake workbook: Marketplace checked
 
 The CyberArk Marketplace has moved to `marketplace.idira.pan.dev`, and its catalogue can now be browsed
