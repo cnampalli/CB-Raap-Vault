@@ -130,6 +130,7 @@
 | Essential Eight | The ASD baseline mitigation strategies, assessed in maturity levels |
 | F5 / BIG-IP | The load balancer platform |
 | F5 DNS (GTM) | F5 DNS-based global load balancing; a *wide IP* is a name it answers with the healthy sites' virtual servers |
+| G0–G6 | The delivery gates defined in the impact assessment's delivery plan: G0 before Phase 0; G1 end of Phase 0 (architecture forum); G2 end of Phase 1; G3 end of non-production testing; G4 accreditation, before any production installation; G5 start of each wave; G6 before each wave's enforcement |
 | LTM | F5 Local Traffic Manager: the per-site load balancer |
 | OOB | Out-of-band management (for example iLO, iDRAC) |
 | PARAgent / PARClient | CyberArk tools for remote control and administration of the Vault |
