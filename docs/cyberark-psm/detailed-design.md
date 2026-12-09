@@ -20,7 +20,7 @@
 
 | Role | Responsibility | Name | Decision and date |
 |---|---|---|---|
-| Design Authority / Enterprise Architect | Verifies the design and endorses it as the build baseline | To be named | Pending |
+| Design Authority / Enterprise Architect | Verifies the design and endorses it as the build baseline | AI-assisted Design Authority review, accepted by the document owner for this stage | PASS WITH CONDITIONS, 2026-12-10 (conditions below) |
 | Security lead | Confirms the security controls and the accreditation evidence | To be named | Pending |
 | Network manager | Confirms the zones, flows and F5 configuration | To be named | Pending |
 | Service Operations manager | Confirms the support model, RTO and RPO | To be named | Pending |
