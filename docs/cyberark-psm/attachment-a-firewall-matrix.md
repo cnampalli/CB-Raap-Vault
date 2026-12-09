@@ -72,7 +72,8 @@ secondary-site.
 | `SVC-SSH-ADMIN` | TCP 2222 | PSMP node administration (PSM, Ansible only) |
 | `SVC-VAULT` | TCP 1858 | CyberArk Vault protocol [CA ✓] |
 | `SVC-PARAGENT` | TCP 9022 | PARAgent remote administration *(to be validated)* |
-| `SVC-SYSLOG` | UDP/TCP 514 (default) [CA ✓]; TLS 6514 by exception | Vault audit → PTA; sources → Cribl |
+| `SVC-SYSLOG` | UDP/TCP 514 (CyberArk product default) [CA ✓] | Sources → Cribl; Vault audit → PTA only by approved exception (R17) |
+| `SVC-SYSLOG-TLS` | TCP 6514 (syslog over TLS) | Vault audit → PTA (design default); DC events → PTA (preferred, Q-PTADC) |
 | `SVC-SIEM` | TCP 6514 or 9997 | Component logging to Cribl |
 | `SVC-PTA-REPL` | TCP 27017 | Primary PTA → Secondary/DR PTA replication [CA ✓] |
 | `SVC-DNS` | UDP/TCP 53 | Name resolution; wide-IP resolution |
@@ -107,8 +108,8 @@ until the authority to operate), **Per wave** (target-estate flows added as each
 | A09 | F9 | `OBJ-Z3-*`, `OBJ-Z4A-*`, `OBJ-Z4B-*`, `OBJ-Z6-*`, `OBJ-Z9-ADMVM` → `OBJ-Z5-VAULT`, `OBJ-Z5-VAULTDR` (cross-site) | `SVC-VAULT` | Pre-cutover | Vault protocol 1858 [CA ✓]; every component reaches both Vault addresses (DR-02) | T-FW-09 |
 | A10 | F10 | `OBJ-Z9-ADMVM` → `OBJ-Z5-VAULT`, `OBJ-Z5-VAULTDR` (cross-site) | `SVC-PARAGENT` | Pre-cutover | PARAgent administration *(to be validated: 9022)* | T-FW-10 |
 | A11 | F11 | `OBJ-Z5-VAULT` → `OBJ-Z5-VAULTDR` (cross-site) | `SVC-VAULT` | Existing | Vault→DR replication (existing rule reconfirmed) | T-FW-11 |
-| A12 | F12 | `OBJ-Z5-VAULT` → `OBJ-Z6-PTA` | `SVC-SYSLOG` | Pre-cutover | Vault audit to PTA; TLS 6514 preferred, 514 by exception; PTA enforces TLS 1.2 from 12.6 [CA] | T-FW-12 |
-| A13 | F13 | `OBJ-Z8-AD` (DCs) or `OBJ-Z8-SIEM` → `OBJ-Z6-PTA` | Per design baseline | Pre-cutover | DC events for analytics; exact source/port fixed at baseline | T-FW-13 |
+| A12 | F12 | `OBJ-Z5-VAULT` → `OBJ-Z6-PTA` | `SVC-SYSLOG-TLS`; `SVC-SYSLOG` only by approved exception (R17) | Pre-cutover | Vault audit to PTA; TLS 6514 is the design default (Q-PTASYS); PTA enforces TLS 1.2 from 12.6 [CA] | T-FW-12 |
+| A13 | F13 | `OBJ-Z8-SIEM` (Cribl, forwarding DC security events) → `OBJ-Z6-PTA` | `SVC-SYSLOG-TLS` *(to be validated)* | Pre-cutover | DC events for analytics; final source and port fixed under Q-PTADC (impact-assessment Q37, Security lead, G1) | T-FW-13 |
 | A14 | F14 | `OBJ-Z6-PTA` → `OBJ-Z3-PVWA` | `SVC-HTTPS` *(to be validated)* | Pre-cutover | PTA alerts shown in PVWA | T-FW-14 |
 | A15 | F15 | `OBJ-Z4A-*`, `OBJ-Z4B-*`, `OBJ-Z6-*`, `OBJ-Z9-ADMVM` → `OBJ-Z8-AD` | `SVC-AD` | Pre-cutover | Name resolution, Kerberos, GPO, LDAPS, AD Bridge, password change | T-FW-15 |
 | A16 | F16 | `OBJ-Z3-*`, `OBJ-Z4A-*`, `OBJ-Z4B-*`, `OBJ-Z5-*`, `OBJ-Z6-*`, `OBJ-Z9-ADMVM` → `OBJ-Z8-SIEM` | `SVC-SIEM` | Pre-cutover | Logging to Cribl | T-FW-16 |

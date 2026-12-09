@@ -48,7 +48,7 @@ connector scenarios ([Attachment H](attachment-h-application-integration.md)). E
 | Functional | Sessions, ticketing, RBAC, CPM, PKIPN, baseline matrix | G3 (part) |
 | Security | Hardening, breakout, bypass blocks, SIEM use cases, revocation fail-closed | G3 (part) |
 | HA / DR | Node loss, site loss, Vault failover, PTA failover, backup restore | G3 (part) + PVT |
-| Performance | Per-node ceiling, launch time, log latency (NFR2–6) | G3 (part) |
+| Performance | Per-node ceiling, launch time, log latency, health detection and persistence (NFR2, NFR3, NFR5, DT1, DT2) | G3 (part) |
 | Operational | Runbooks, monitoring, patch/drain, break-glass tests | G3 (part) |
 | **Test summary report** | All of the above, consolidated | **G3 — evidence for the authority to operate** |
 | **PVT** | Two-site and Vault-pair checks in production; configuration-compliance scan | **Condition of the authority to operate (DEC-20); per wave** |
@@ -116,9 +116,9 @@ connector scenarios ([Attachment H](attachment-h-application-integration.md)). E
 | T-PERF-01 | PSM node at 42 and 60 concurrent sessions (production-spec) | Stable at 42 (design limit); behaviour characterised at 60 (ceiling) | NFR2, [Attachment C](attachment-c-capacity-model.md) |
 | T-PERF-02 | Peak served with one node out of service | No session loss at ≤ 42/node | NFR2 |
 | T-PERF-03 | Session launch time after *Connect* | ≤ 15 s | NFR3 |
-| T-PERF-04 | Security event to Splunk latency | ≤ 5 min | NFR4 |
-| T-PERF-05 | Health detection and drain | TCP monitor 10 s; failed node disabled via iControl REST | NFR5, R4 |
-| T-PERF-06 | Session persistence and idle timeout | Source-address persistence; TCP idle ≥ 3,900 s | NFR6 |
+| T-PERF-04 | Security event to Splunk latency | ≤ 5 min | NFR5 |
+| T-PERF-05 | Health detection and drain | TCP monitor 10 s; failed node disabled via iControl REST | DT1 (supports NFR1), R4 |
+| T-PERF-06 | Session persistence and idle timeout | Source-address persistence; TCP idle ≥ 3,900 s | DT2 (supports NFR1) |
 | T-PERF-07 | PSMP node concurrency | Characterise toward the 60-session planning figure | §2.13 *(to be validated)* |
 | T-PERF-08 | CPM change/verify throughput | Fits within the agreed change windows at the G1 account volume | [Attachment F](attachment-f-baseline.md) |
 
@@ -144,7 +144,7 @@ connector scenarios ([Attachment H](attachment-h-application-integration.md)). E
 
 | Requirement class | Covered by |
 |---|---|
-| NFR2–NFR6 | T-PERF-01…06 |
+| NFR2, NFR3, NFR5, DT1, DT2 | T-PERF-01…06 (NFR1, NFR4, NFR6 and NFR7 are traced in the detailed design, §2.12.2) |
 | DEC-01/02/08/10/15/18/19/20 | T-FUN-02/05, D-T*, T-FUN-08, T-SEC-PKIPN-*, T-SEC-STANDING, T-FUN-06, PVT-01 |
 | HA/DR models (§6.2) | HA-03/04, DR-02/03, DR-PTA, DR-CPM, BG-AD, BG-CA |
 | Firewall flows F1–F30, NP | T-FW-01…30, T-FW-NP-DENY |

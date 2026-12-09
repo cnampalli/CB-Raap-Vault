@@ -8,6 +8,29 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-10 — CyberArk PSM detailed design v0.3: bullet-form prose and Design Authority review
+
+- Every prose paragraph in `docs/cyberark-psm/detailed-design.md` is now a bullet list of complete sentences
+  in a consultant tone. Tables, headings, figures, identifiers, links and numbers were checked unchanged
+  against the v0.2 text.
+- An independent Design Authority review raised 21 findings (8 Major, 13 Minor, no Blocker). All are
+  closed in v0.3:
+  - NFRs now follow the impact assessment's register (NFR1–NFR7), with a traceability table (requirement →
+    section → test) and design targets DT1/DT2.
+  - The initial 4-node PSM build's NFR2 shortfall in PROTECTED and SECRET is explicit and risk R2 needs
+    formal acceptance.
+  - Primary-site and secondary-site loss have separate RTOs.
+  - F12 Vault audit to PTA defaults to TLS 6514 (plaintext only by exception, R17). Live monitoring F27 is
+    an acknowledged exception (R18).
+  - New open items Q-PTASYS, Q-PTADC (= impact-assessment Q37), Q-HSM and Q-LIFE.
+  - Ports specified for F8, F13, F15, F25 and F30. Zone table completed. CAL total explained (645 production
+    + 10 non-production).
+  - Document control and an approvals table added. Authoring notes removed.
+- Re-verification verdict: PASS WITH CONDITIONS (R2 acceptance; Q-HSM and Q-LIFE at baseline; Q-PTASYS and
+  Q-PTADC before the non-production build; Security approval of R17 and R18). The conditions are recorded
+  in the design's Document control section.
+- Attachments A (`SVC-SYSLOG-TLS`, A12, A13), C (CAL note) and G (NFR and DT references) are aligned.
+
 ## 2026-12-08 — CyberArk PSM intake workbook: unproven Marketplace items give CHECK, not "no build"
 
 - New *Known products* status "Marketplace, 14.6 not confirmed" for items whose public guide states no 14.6

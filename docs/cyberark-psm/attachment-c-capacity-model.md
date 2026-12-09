@@ -142,7 +142,7 @@ Totals across 48 production VMs, up to 5 contingency PSM and 6 non-production VM
 | Recording storage | 24–134 TB/year (Vault + DR Vault combined, all classifications) |
 | Windows Server VMs | 32 (24 production + 5 contingency + 3 non-production) |
 | RHEL subscriptions | 27 (24 production + 3 non-production) |
-| Per-User RDS CALs | ≈ 655 (PROTECTED 292, SECRET 237, OFFICIAL 116, incl. 17 CND each) |
+| Per-User RDS CALs | ≈ 655: 645 production (PROTECTED 292, SECRET 237, OFFICIAL 116, incl. 17 CND each) plus 10 non-production |
 
 Licence headroom (CALs, Splunk ingest measured in non-production with Cribl filtering, CyberArk
 entitlement) is tracked against demand ([§7.3](detailed-design.md#73-capacity-management), [§9.1](detailed-design.md#91-licence-and-vendor-support)).
