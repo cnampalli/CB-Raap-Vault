@@ -8,6 +8,17 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-10 — CyberArk PSM detailed design v0.4: Word-style table and figure introductions
+
+- Every table (except the title metadata block) now has a numbered caption above it, *Table DD-1* to
+  *Table DD-52*, and an introductory sentence that says what it contains (for example "Table DD-7 sets
+  out…").
+- Every figure has an introductory sentence naming it ("Figure DD-n shows…"). Three "shown below" bullets
+  were merged into these.
+- Figures are renumbered DD-1 to DD-9 in the order they appear. Image file names keep their old numbers;
+  the README lists the new order. In-text figure links were checked and still point to the right sections.
+- No existing table content or other prose changed. The bullet-sentence and link checks still pass.
+
 ## 2026-12-10 — CyberArk PSM detailed design v0.3: bullet-form prose and Design Authority review
 
 - Every prose paragraph in `docs/cyberark-psm/detailed-design.md` is now a bullet list of complete sentences

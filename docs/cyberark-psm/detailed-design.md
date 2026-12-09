@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document type** | Detailed Design (low-level design) |
-| **Status** | DRAFT v0.3 for architecture forum and accreditation review |
+| **Status** | DRAFT v0.4 for architecture forum and accreditation review |
 | **Date** | 2026-12-10 |
 | **Author** | CyberArk architect (name to be added before approval) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; a PROTECTED non-production environment |
@@ -13,10 +13,19 @@
 
 ## Document control
 
+- Table DD-1 records the version history of this document, with the date, change and author of each version.
+
+*Table DD-1 — Version history*
+
 | Version | Date | Change | Author |
 |---|---|---|---|
 | 0.2 | 2026-12-08 | Complete detailed design with supporting documents RD2–RD10 | CyberArk architect |
 | 0.3 | 2026-12-10 | Prose restated as bullet lists of complete sentences; Design Authority review findings DA-01 to DA-21 addressed | CyberArk architect |
+| 0.4 | 2026-12-10 | Word-style presentation: numbered table captions (Table DD-1 to DD-52), an introductory sentence for every table and figure, and figures renumbered in document order | CyberArk architect |
+
+- The table below lists the approvers of this design, with each role's responsibility, the named approver and the decision and date (Table DD-2).
+
+*Table DD-2 — Approvals*
 
 | Role | Responsibility | Name | Decision and date |
 |---|---|---|---|
@@ -61,6 +70,10 @@
 
 ## 1.1 Reference documents
 
+- Table DD-3 lists the reference documents that support this design and the owner of each.
+
+*Table DD-3 — Reference documents*
+
 | Ref | Document | Owner |
 |---|---|---|
 | RD1 | [High-level design](high-level-design.md) | CyberArk architect |
@@ -90,6 +103,10 @@
 - The ISM controls were verified against the supplied ISM (September 2026).
 - Residual **[CA]** items are standard documentation statements for confirmation at baseline.
 
+- Table DD-4 summarises each load-bearing fact that was verified, the finding and the source against which it was verified.
+
+*Table DD-4 — Reference verification findings*
+
 | Fact | Finding | Source (14.6) |
 |---|---|---|
 | PSM supported OS | Windows Server 2022 and 2019 only; 2025 not listed for PSM in 14.6 (appears v15.x); 2019 needs per-device RDS CALs or domain-level PSM users. | *PSM system requirements* |
@@ -110,6 +127,10 @@
 - The CyberArk lead reconfirms these items at baseline.
 
 ## 1.2 Glossary of terms
+
+- Table DD-5 defines the terms and abbreviations used in this document.
+
+*Table DD-5 — Glossary of terms*
 
 | Term | Meaning |
 |---|---|
@@ -171,6 +192,10 @@
 
 ## 2.2 Current solution
 
+- Table DD-6 describes the current state of each area of the existing solution.
+
+*Table DD-6 — Current solution by area*
+
 | Area | Current state |
 |---|---|
 | CyberArk | Each classification has a Vault (primary site), a DR Vault (secondary site), four PVWA nodes (two per site) and two CPM servers (active primary, standby secondary). A non-production Vault, PVWA and CPM exist in each classification; this change reuses the PROTECTED one. There is no PSM, PSMP or PTA. |
@@ -214,6 +239,10 @@
 - No network flow crosses between domains.
 - Software enters SECRET only through the cross-domain solution (CDS).
 
+- Table DD-7 summarises the privileged users, sites and non-production environment of each classification.
+
+*Table DD-7 — Security domains*
+
 | Classification | Privileged users | Sites | Non-production |
 |---|---|---|---|
 | OFFICIAL | 90 | Primary + secondary | Uses PROTECTED evidence |
@@ -227,6 +256,10 @@
 - Network maps the zone model to the existing VLANs and firewalls before build (Q-NET).
 
 ## 2.5 Design assumptions
+
+- Table DD-8 sets out the design assumptions, with the status and owner of each.
+
+*Table DD-8 — Design assumptions*
 
 | # | Assumption | Status (owner) |
 |---|---|---|
@@ -245,6 +278,10 @@
 | A13 | Non-production PKIPN testing uses testers' real cards against a non-production directory with test Safes only. | Agreed (Identity lead) |
 
 ## 2.6 Design decisions
+
+- Table DD-9 records the design decisions on which this design is based.
+
+*Table DD-9 — Design decisions*
 
 | # | Decision |
 |---|---|
@@ -271,6 +308,10 @@
 
 ## 2.7 Constraints
 
+- Table DD-10 lists the constraints on the design and the consequence of each.
+
+*Table DD-10 — Constraints*
+
 | # | Constraint | Consequence |
 |---|---|---|
 | C1 | Non-production first (DEC-20): no CyberArk software is installed in production before the authority to operate. | Governs the build sequence; production flows carry no traffic until cut-over. |
@@ -290,6 +331,10 @@
 - This table is the design risk register, and its identifiers are local to this document.
 - The impact assessment keeps the programme risk register, which uses its own numbering; an identifier such as R17 therefore refers to a different risk in each document.
 - Design risks that need programme visibility or formal acceptance (R2, R17, R18) are raised in the programme register by the CyberArk lead at the design baseline gate.
+
+- Table DD-11 sets out the design risks, with the likelihood (L), impact (I), mitigation and owner of each.
+
+*Table DD-11 — Design risks*
 
 | # | Risk | L | I | Mitigation (design section) | Owner |
 |---|---|---|---|---|---|
@@ -340,14 +385,18 @@
 - PSMP prompts for the ticket, PVWA validates it, and PSMP opens the session with a short-lived key.
 - Component roles and site selection are described in [2.14](#214-logical-tiers) and [8.1](#81-network-configuration).
 
+- Figure DD-1 shows the logical solution architecture for one classification, with the protocol and TCP port of each link.
+
 ![DD-1 Logical solution architecture](dd-images/dd-fig01-logical-architecture.svg)
 
 *Figure DD-1 — Logical solution architecture (one classification). Links show protocol and TCP port.*
 
 ### 2.9.2 Configuration
 
-- The orientation is provided below.
+- Table DD-12 below provides an orientation to the configuration of each area.
 - The authoritative configuration of each area resides in the section named and is not repeated here.
+
+*Table DD-12 — Configuration orientation*
 
 | Area | Configuration |
 |---|---|
@@ -360,6 +409,10 @@
 
 ### 2.9.3 Authentication methods
 
+- Table DD-13 describes the authentication method used by each actor.
+
+*Table DD-13 — Authentication methods*
+
 | Actor | Method |
 |---|---|
 | Privileged user to PVWA | Smart card (PKIPN): the certificate UPN (SAN *Principal Name*) is matched to a directory account whose groups grant access; no CyberArk password exists. |
@@ -370,6 +423,10 @@
 | Components | Vaulted component or service-account credentials, least privilege. |
 
 ### 2.9.4 Solution objectives
+
+- Table DD-14 maps each solution objective to its acceptance measure.
+
+*Table DD-14 — Solution objectives*
 
 | Objective | Acceptance measure |
 |---|---|
@@ -382,12 +439,16 @@
 
 ### 2.9.5 Use cases
 
+- Table DD-15 lists the use cases and summarises each.
+
+*Table DD-15 — Use cases*
+
 | # | Use case | Summary |
 |---|---|---|
-| UC1 | RDP session (Windows) | *Connect* → ticket → one-time RDP → F5 → PSM → target; video recorded ([Figure DD-5](#2152-internal-interfaces)) |
+| UC1 | RDP session (Windows) | *Connect* → ticket → one-time RDP → F5 → PSM → target; video recorded ([Figure DD-3](#2152-internal-interfaces)) |
 | UC2 | Database session | *Connect* → ticket → SQL Server Management Studio / pgAdmin via PSM → target |
 | UC3 | Web / virtualisation / OOB session | *Connect* → ticket → web connector (Chromium/Edge, pinned WebDriver) via PSM → target |
-| UC4 | SSH session (Linux/network) | Native SSH → F5 → PSMP → ticket prompt (PVWA validates) → short-lived key → target; keystroke recorded ([Figure DD-6](#2152-internal-interfaces)) |
+| UC4 | SSH session (Linux/network) | Native SSH → F5 → PSMP → ticket prompt (PVWA validates) → short-lived key → target; keystroke recorded ([Figure DD-4](#2152-internal-interfaces)) |
 | UC5 | CND administration | As UC1/UC4 but through the CND pools, Safes and roles; no non-CND access |
 | UC6 | Live session monitoring / termination | Authorised operator via PVWA *Monitor* connects to the node running the session (F27) |
 | UC7 | Break-glass check-out | Exclusive check-out, dual control, ticket, rotation on check-in |
@@ -398,6 +459,10 @@
 ## 2.10 Support concept
 
 - Support is provided 24×7 through a three-line model.
+
+- Table DD-16 sets out the support lines, the team at each line and its responsibility.
+
+*Table DD-16 — Support model*
 
 | Line | Team | Responsibility |
 |---|---|---|
@@ -411,6 +476,10 @@
 - The indicative ongoing run cost is approximately 2.7–4.8 FTE across teams.
 
 ## 2.11 System architecture alignment
+
+- Table DD-17 maps each architecture principle to its recognised source and to where it is applied in this design.
+
+*Table DD-17 — Architecture principles*
 
 | Principle | Recognised source | Where applied |
 |---|---|---|
@@ -450,13 +519,15 @@
 - Loss of the secondary site leaves session launch unaffected beyond the reduced capacity.
 - Loss of the primary site also takes the active Vault, CPM and PTA, so new sessions launch only once the DR Vault is active, within the Vault RTO.
 - Component resilience models and the numeric RTO/RPO targets are specified in [6.2](#62-resilience).
-- The site topology is shown in [Figure DD-3](#33-minimum-specifications).
+- The site topology is shown in [Figure DD-5](#33-minimum-specifications).
 
 ### 2.12.2 Performance
 
 - The non-functional requirements are those of the impact assessment's requirement register (NFR1–NFR7), which is the single authoritative register.
 - The table below traces each requirement to the design section that meets it and to the test that verifies it in [Attachment G](attachment-g-test-strategy.md).
 - DT1 and DT2 are design targets that support NFR1; they are not separate requirements.
+
+*Table DD-18 — Non-functional requirements traceability*
 
 | # | Requirement | Design response | Verified by |
 |---|---|---|---|
@@ -472,6 +543,10 @@
 
 ## 2.13 Designed capacity
 
+- Table DD-19 summarises the designed capacity and the basis for each item.
+
+*Table DD-19 — Designed capacity*
+
 | Item | Basis |
 |---|---|
 | Per-node ceiling | Design limit 42 concurrent sessions per PSM node (16 vCPU/32 GB), conservative against CyberArk's 60-session cloud cap and the higher self-hosted sizing [CA ✓]. PSMP sized to 60 pending the Phase 2 measurement (T-PERF-07; Phase 2 is the production-infrastructure phase of the impact assessment's delivery plan) *(to be validated)*. |
@@ -485,6 +560,10 @@
 ## 2.14 Logical tiers
 
 - The solution is organised in logical tiers, each mapped to one or more zones.
+
+- Table DD-20 describes the role, zones and components of each logical tier.
+
+*Table DD-20 — Logical tiers*
 
 | Logical tier | Role | Zones | Components |
 |---|---|---|---|
@@ -502,9 +581,15 @@
 - Orthogonal to the network tiers, every break-glass credential is assigned one of three custody tiers.
 - The custody tiers break the two lock-out loops: CyberArk-recovery credentials held inside CyberArk, and AD-recovery credentials that are unusable when AD is down.
 
-![DD-9 Break-glass tiers and outage paths](dd-images/dd-fig09-breakglass-outage.svg)
+- Figure DD-2 shows the break-glass custody tiers and the recovery path that applies in each outage.
 
-*Figure DD-9 — Break-glass custody tiers and the recovery path that applies in each outage.*
+![DD-2 Break-glass tiers and outage paths](dd-images/dd-fig09-breakglass-outage.svg)
+
+*Figure DD-2 — Break-glass custody tiers and the recovery path that applies in each outage.*
+
+- Table DD-21 defines the membership rule, custody and rotation for each break-glass custody tier.
+
+*Table DD-21 — Break-glass custody tiers*
 
 | Tier | Membership rule | Custody | Rotation |
 |---|---|---|---|
@@ -553,15 +638,23 @@
 - **Live monitoring** connects to the session node (F27).
 - The **admin VMs connect to PVWA** (F28).
 
-![DD-5 RDP, database and web session](dd-images/dd-fig05-rdp-session.svg)
+- Figure DD-3 shows the sequence of an RDP, database or web session, with protocols and ports.
 
-*Figure DD-5 — RDP, database and web session (sequence), with protocols and ports.*
+![DD-3 RDP, database and web session](dd-images/dd-fig05-rdp-session.svg)
 
-![DD-6 SSH session through PSMP](dd-images/dd-fig06-ssh-session.svg)
+*Figure DD-3 — RDP, database and web session (sequence), with protocols and ports.*
 
-*Figure DD-6 — SSH session through PSMP (sequence).*
+- Figure DD-4 shows the sequence of an SSH session through PSMP.
+
+![DD-4 SSH session through PSMP](dd-images/dd-fig06-ssh-session.svg)
+
+*Figure DD-4 — SSH session through PSMP (sequence).*
 
 ## 2.16 States and modes alignment
+
+- Table DD-22 describes the trigger, behaviour and recovery for each state and mode of the solution.
+
+*Table DD-22 — States and modes*
 
 | State / mode | Trigger | Behaviour | Recovery |
 |---|---|---|---|
@@ -588,6 +681,10 @@
 - Existing components are integrated, not rebuilt.
 - Totals across the three classifications and non-production are in [3.3](#33-minimum-specifications).
 
+- Table DD-23 lists each component, whether it is new or existing, its count per classification, its sites and its purpose.
+
+*Table DD-23 — Software and hardware components*
+
 | Component | New / existing | Per classification | Sites | Purpose |
 |---|---|---|---|---|
 | Consumer PSM pool | New | 4 Windows Server 2022 nodes (+3 PROTECTED, +2 SECRET contingency) | 2 + 2 | RDP, database and web sessions |
@@ -611,6 +708,10 @@
 
 ## 3.2 Installed roles and functions
 
+- Table DD-24 sets out the roles and software installed on each component and the function it performs.
+
+*Table DD-24 — Installed roles and functions*
+
 | Component | Roles / software | Function |
 |---|---|---|
 | PSM | RDSH; CyberArk PSM 14.6; client tools (RDP, SQL Server Management Studio, pgAdmin, Chromium/Edge + pinned WebDriver); AppLocker | Launch and record isolated RDP/DB/web sessions; inject vaulted credentials |
@@ -626,6 +727,8 @@
 
 - The per-VM build specification below contains planning values; the build sheet (RD3) is the as-built record.
 
+*Table DD-25 — Per-VM build specification*
+
 | Role | OS | vCPU | RAM (GB) | OS disk (GB) | Data disk (GB) | Basis |
 |---|---|---|---|---|---|---|
 | PSM | Windows Server 2022 | 16 | 32 | 100 | 150 (local block, SSD, temporary recordings) | Conservative sizing; 42-session design limit per node [CA ✓] |
@@ -638,6 +741,10 @@
 | Non-production Vault administration VM | Windows Server 2022 | 4 | 16 | 100 | — | As production |
 
 **VM counts and totals**
+
+- Table DD-26 summarises the VM count for each role in each classification, across production and in non-production, with the firm total and the contingency PSM.
+
+*Table DD-26 — VM counts and totals*
 
 | Role | Each classification | Production (×3) | Non-production |
 |---|---|---|---|
@@ -652,13 +759,17 @@
 
 - The firm totals across 48 production VMs, up to 5 contingency PSM and 6 non-production VMs are **632 vCPU, 1,424 GB RAM, ≈ 12.2 TB VM disk**.
 - Recording storage adds **24–134 TB a year of recording storage** (Vault and DR Vault combined).
-- The site topology and load balancing are shown below.
+- Figure DD-5 below shows the site topology, high availability and load balancing for one classification.
 
-![DD-3 Site topology, HA and load balancing](dd-images/dd-fig03-sites-ha-lb.svg)
+![DD-5 Site topology, HA and load balancing](dd-images/dd-fig03-sites-ha-lb.svg)
 
-*Figure DD-3 — Site topology, high availability and load balancing (one classification), with failover behaviour and RTO/RPO.*
+*Figure DD-5 — Site topology, high availability and load balancing (one classification), with failover behaviour and RTO/RPO.*
 
 ## 3.4 Virtualisation specifications
+
+- Table DD-27 sets out each virtualisation design point and the design adopted for it.
+
+*Table DD-27 — Virtualisation specifications*
 
 | Design point | Design |
 |---|---|
@@ -675,6 +786,10 @@
 - The CyberArk components are virtual.
 - The physical elements are the custody and storage items that support the design.
 
+- Table DD-28 lists the physical items and the requirement for each.
+
+*Table DD-28 — Physical specifications*
+
 | Item | Requirement |
 |---|---|
 | Tier 0 break-glass custody | A physical safe at each site, per classification, holding sealed, tamper-evident, split-knowledge envelopes; at least two cleared custodians per site |
@@ -686,6 +801,10 @@
 - There is no new rack, power or cooling requirement beyond the virtualisation and storage capacity provisioned by DCE.
 
 ## 3.6 Configuration management
+
+- Table DD-29 describes the configuration management approach for each area.
+
+*Table DD-29 — Configuration management*
 
 | Area | Approach |
 |---|---|
@@ -731,6 +850,10 @@
 
 ## 4.2 Data at rest security
 
+- Table DD-30 sets out how each category of data is protected at rest.
+
+*Table DD-30 — Data-at-rest protection*
+
 | Data | Protection |
 |---|---|
 | Credentials, audit, metadata, recordings | Held in Safes on the Vault's own block volumes, encrypted at rest under CyberArk's hierarchical model — per-object AES-256 keys, an RSA-2048 key pair, a server key that starts the Vault (held in an HSM if one is adopted, Q-HSM) and a recovery key for restoration [CA ✓] |
@@ -755,6 +878,10 @@
 
 ### 4.4.1 Network, OS and process hardening
 
+- Table DD-31 lists the network, operating system and process hardening applied in each area.
+
+*Table DD-31 — Network, OS and process hardening*
+
 | Area | Hardening |
 |---|---|
 | Network | Default-deny between every zone; only the flows in [8.2](#82-data-flows) are permitted. Session traffic reaches nodes only via the F5 (SNAT), so no node has a route to the user zones and the firewall remains the zone boundary. The single exception is live monitoring (F27): RDP 3389 from the named monitoring groups to the session nodes, launched through PVWA *Monitor* and accepted as risk R18 |
@@ -765,6 +892,10 @@
 | Known-defect remediation | Sub-CA removed from Trusted Root (GPO fixed at source); PVWA revocation check re-enabled; `ClientAuthTrustMode = 2` workaround removed |
 
 ### 4.4.2 Application hardening
+
+- Table DD-32 lists the application hardening applied in each area.
+
+*Table DD-32 — Application hardening*
 
 | Area | Hardening |
 |---|---|
@@ -778,6 +909,10 @@
 
 ## 4.5 Supporting security controls
 
+- Table DD-33 describes the design of each supporting security control and its ISM mapping.
+
+*Table DD-33 — Supporting security controls*
+
 | Control | Design | ISM mapping |
 |---|---|---|
 | Bypass prevention | At enforcement: firewall blocks (F26), Windows target GPOs, Linux `sshd` restrictions, jump-host retirement; PTA and Splunk detect attempts | *Restrict administrative privileges*; *Guidelines for Networking* |
@@ -788,6 +923,10 @@
 
 ## 4.6 Auditing and log management
 
+- Table DD-34 sets out the design for each auditing and log management item.
+
+*Table DD-34 — Auditing and log management*
+
 | Item | Design |
 |---|---|
 | Sources | Vault audit (XSL syslog), PSM/PSMP, PVWA, CPM, PTA, F5, ServiceNow validation and OS logs |
@@ -797,15 +936,21 @@
 | Recording access | Only the Auditor role retrieves recordings; every retrieval audited; requests met within 5 business days; purge, disposal register and legal hold at end of retention |
 | Log retention | Per the SIEM platform policy; recordings per the records authority (no purge until set) |
 
-![DD-8 Logging, monitoring and detection pipeline](dd-images/dd-fig08-logging-detection.svg)
+- Figure DD-6 shows the logging, monitoring and detection pipeline.
 
-*Figure DD-8 — Logging, monitoring and detection pipeline.*
+![DD-6 Logging, monitoring and detection pipeline](dd-images/dd-fig08-logging-detection.svg)
+
+*Figure DD-6 — Logging, monitoring and detection pipeline.*
 
 ## 4.7 ISM control alignment and Essential Eight mapping
 
 - This subsection maps the design to the ISM.
 - The cited controls (ISM-0445, 1173, 1682, 1650, 1610–1615 and 1685) are verified verbatim against the ISM (September 2026), as recorded in [1.1](#11-reference-documents).
 - The full statement of applicability and the control-responsibility matrix (inherited, shared, this system) form part of the system security plan, RD10.
+
+- Table DD-35 maps each security objective to its design element, the ISM guideline or control, and the responsibility.
+
+*Table DD-35 — ISM control alignment and Essential Eight mapping*
 
 | Security objective | Design element | ISM guideline / control | Responsibility |
 |---|---|---|---|
@@ -833,11 +978,11 @@
 - The LDAP profile's `UserLogonName` is set to `userPrincipalName` [CA].
 - The Vault resolves the LDAP user by UPN, and access is granted only if that account's groups confer it.
 - The full build and test steps are in the [PKIPN runbook](../cyberark-pvwa-pkipn/README.md) (RD11).
-- The login sequence is shown below.
+- Figure DD-7 below shows the PKIPN smart-card login sequence to PVWA.
 
-![DD-4 PKIPN smart-card login](dd-images/dd-fig04-pkipn-login.svg)
+![DD-7 PKIPN smart-card login](dd-images/dd-fig04-pkipn-login.svg)
 
-*Figure DD-4 — PKIPN smart-card login to PVWA (sequence). Revocation is fail-closed; UPN is resolved against the classification's directory.*
+*Figure DD-7 — PKIPN smart-card login to PVWA (sequence). Revocation is fail-closed; UPN is resolved against the classification's directory.*
 
 *Revocation (fail-closed, C9, R8)*
 
@@ -865,6 +1010,10 @@
 
 - Access is granted by Safe, per team and classification.
 
+- Table DD-36 lists each role and its permissions.
+
+*Table DD-36 — Roles and permissions*
+
 | Role | Permissions |
 |---|---|
 | End user | *Use*, *List*; **no** *Retrieve* |
@@ -877,11 +1026,11 @@
 - CPM rotates credentials at onboarding and on each platform's schedule.
 - Break-glass accounts use exclusive check-out, dual control, a ticket and rotation on check-in, with one-time passwords.
 - Rotation is applied only after the account owner signs the dependency checklist, because rotation can break hard-coded credentials and scripts (R7).
-- The credential lifecycle is shown below.
+- Figure DD-8 below shows the credential lifecycle and CPM rotation.
 
-![DD-7 Credential lifecycle and CPM rotation](dd-images/dd-fig07-credential-rotation.svg)
+![DD-8 Credential lifecycle and CPM rotation](dd-images/dd-fig07-credential-rotation.svg)
 
-*Figure DD-7 — Credential lifecycle: onboarding, CPM verify/change/reconcile, and break-glass check-out.*
+*Figure DD-8 — Credential lifecycle: onboarding, CPM verify/change/reconcile, and break-glass check-out.*
 
 **Audit**
 
@@ -894,6 +1043,10 @@
 # 6. Backups, Resiliency and Scalability
 
 ## 6.1 Backups
+
+- Table DD-37 sets out the backup design for each item.
+
+*Table DD-37 — Backups*
 
 | Item | Design |
 |---|---|
@@ -909,6 +1062,10 @@
 - Vault failover is measured in non-production before the authority to operate.
 - Site failover, production Vault failover and backup recovery are measured in the PVT.
 - All are re-measured annually.
+
+- Table DD-38 summarises the resilience model, failure and recovery behaviour, RTO and RPO of each component.
+
+*Table DD-38 — Resilience, RTO and RPO*
 
 | Component | Model | Failure → recovery | RTO | RPO |
 |---|---|---|---|---|
@@ -933,6 +1090,10 @@
 
 ## 6.3 Scalability
 
+- Table DD-39 describes how the design scales in each dimension.
+
+*Table DD-39 — Scalability*
+
 | Dimension | Design |
 |---|---|
 | Session capacity | Each classification starts with 4 consumer PSM; contingency nodes (PROTECTED +3, SECRET +2) are pre-approved and built when the scale-out trigger fires (any node > 42 sessions on 3 business days in a month) |
@@ -950,9 +1111,13 @@
 - Health and capacity alerts reach the owning support group.
 - Security use cases reach DSOC via Splunk.
 - Events reach Splunk within 5 minutes (NFR5).
-- The logging and detection pipeline is shown in [Figure DD-8](#46-auditing-and-log-management).
+- The logging and detection pipeline is shown in [Figure DD-6](#46-auditing-and-log-management).
 
 ## 7.1 Fault management
+
+- Table DD-40 sets out the fault management design, from health checks to alert routing.
+
+*Table DD-40 — Fault management*
 
 | Item | Design |
 |---|---|
@@ -964,6 +1129,10 @@
 
 ## 7.2 Performance management
 
+- Table DD-41 sets out the performance management design, including the metrics and thresholds monitored.
+
+*Table DD-41 — Performance management*
+
 | Item | Design |
 |---|---|
 | Session metrics | Sessions per node (alert at 42), CPU, RAM, disk per node |
@@ -973,6 +1142,10 @@
 | F5 | Virtual-server health, drain state and connection counts; connection log with client address to Splunk |
 
 ## 7.3 Capacity management
+
+- Table DD-42 sets out the capacity management design.
+
+*Table DD-42 — Capacity management*
 
 | Item | Design |
 |---|---|
@@ -992,6 +1165,10 @@
 - A firewall separates every zone from every other zone.
 - The default rule is deny.
 
+- Table DD-43 lists each network zone, what it contains, its trust level and the sources from which it accepts connections.
+
+*Table DD-43 — Network zones*
+
 | Zone | Contains | Trust | Accepts from |
 |---|---|---|---|
 | Z1 User | Dedicated consumer administration and auditor workstations | Low–medium | — (users initiate) |
@@ -1005,9 +1182,11 @@
 | Z8 Enterprise services | AD, DNS, NTP, PKI, F5 DNS, ServiceNow, Cribl, Splunk, monitoring, patching, EDR, backup, Ansible | High | As each service requires |
 | Z9 PAM administration | Vault administration VMs | Highest | Administration through PSM; monitoring, Ansible |
 
-![DD-2 Network segmentation and firewall flows](dd-images/dd-fig02-network-zones-ports.svg)
+- Figure DD-9 shows the network segmentation and firewall flows for one classification.
 
-*Figure DD-2 — Network segmentation (one classification): default-deny zones with the permitted flows, ports and initiators.*
+![DD-9 Network segmentation and firewall flows](dd-images/dd-fig02-network-zones-ports.svg)
+
+*Figure DD-9 — Network segmentation (one classification): default-deny zones with the permitted flows, ports and initiators.*
 
 **Addressing, DNS and load balancing (DEC-16)**
 
@@ -1026,6 +1205,10 @@
 - The firewall rule matrix below is the authoritative build specification.
 - Attachment A (RD2) realises the matrix as rules, and each flow is tested.
 - "Both sites" means either site to either site.
+
+- Table DD-44 lists each permitted data flow, with its source and destination, ports, initiator, purpose and how it is implemented.
+
+*Table DD-44 — Data flow matrix*
 
 | # | From → To | Ports | Initiator | Purpose | Implemented by |
 |---|---|---|---|---|---|
@@ -1078,6 +1261,8 @@
 - Only the listed flows are permitted.
 - The trust-boundary controls are set out below.
 
+*Table DD-45 — Trust-boundary security policies*
+
 | Boundary | Authentication | Encryption | Inspection | Logging |
 |---|---|---|---|---|
 | Z1/Z2 → Z3 (PVWA, F1) | Smart card (PKIPN) with revocation | TLS 1.2+/1.3 | None (TLS end to end to PVWA) | PVWA and F5 logs to Splunk |
@@ -1093,6 +1278,10 @@
 | Into SECRET (media only) | CDS approval | As the CDS defines | CDS content checks | CDS records |
 
 ## 8.4 IT Service management approach
+
+- Table DD-46 describes the IT service management design, including the ServiceNow ticketing integration.
+
+*Table DD-46 — IT service management*
 
 | Item | Design |
 |---|---|
@@ -1111,6 +1300,10 @@
 
 ## 9.1 Licence and vendor support
 
+- Table DD-47 summarises the licensing and vendor support requirements.
+
+*Table DD-47 — Licence and vendor support*
+
 | Item | Design |
 |---|---|
 | CyberArk entitlement | PSM, PSMP, PTA and non-production within the CyberArk entitlement or purchased (A2); vendor professional services available for peak demand |
@@ -1121,6 +1314,10 @@
 | Support window | CyberArk 14.6 end-of-support date to be confirmed against CyberArk's published product lifecycle (Q-LIFE); the design assumes at least one major-version upgrade within the service life, performed pool by pool as in [9.2](#92-patch-management) (NFR6); Windows Server 2022 extended support to October 2031; RHEL 8 maintenance to May 2029 *(to be validated)* |
 
 ## 9.2 Patch management
+
+- Table DD-48 sets out the patch management design.
+
+*Table DD-48 — Patch management*
 
 | Item | Design |
 |---|---|
@@ -1133,6 +1330,10 @@
 
 ## 9.3 Development lifecycle
 
+- Table DD-49 describes the development lifecycle, from environments to testing.
+
+*Table DD-49 — Development lifecycle*
+
 | Item | Design |
 |---|---|
 | Environments | PROTECTED non-production (production-spec PSM) is the development and test environment; it holds test data only, has no route to the production PAM zones, runs the same versions and automation as production, and is upgraded at least two weeks earlier |
@@ -1144,6 +1345,10 @@
 
 ## 9.4 Transition to support
 
+- Table DD-50 sets out the arrangements for transition to support.
+
+*Table DD-50 — Transition to support*
+
 | Item | Design |
 |---|---|
 | Support model | L1 Service Desk, L2 Security Operations (24×7), L3 CyberArk team ([2.10](#210-support-concept)); assignment groups, categories and KB articles created |
@@ -1153,6 +1358,10 @@
 | Acceptance | Operational acceptance certificate and closure report at handover, when all waves are out of hypercare, alerts reach support groups, the support model and CMDB are in place, BAU funding is confirmed, and every open defect and concession is owned |
 
 ## 9.5 Training considerations
+
+- Table DD-51 lists the training to be delivered, when it is delivered and to which audience.
+
+*Table DD-51 — Training plan*
 
 | When | Audience | What |
 |---|---|---|
@@ -1175,6 +1384,10 @@
 ## 9.6 Decommissioning and disposal
 
 - This subsection defines how the platform's components are retired and disposed of at end of life.
+
+- Table DD-52 sets out how each element of the platform is retired, decommissioned or disposed of.
+
+*Table DD-52 — Decommissioning and disposal*
 
 | Item | Design |
 |---|---|

@@ -59,7 +59,7 @@ Impact Assessment  ── why, cost, delivery, gates
 
 ## Diagrams
 
-- `dd-images/` — Detailed Design figures (DD-1…DD-9): logical architecture, zones/ports, sites/HA, PKIPN login, RDP/SSH sessions, credential lifecycle, logging/detection, break-glass outage paths.
+- `dd-images/` — Detailed Design figures (Figure DD-1…DD-9, numbered in document order): logical architecture, break-glass outage paths, RDP/database/web session, SSH session, sites/HA, logging/detection, PKIPN login, credential lifecycle, zones/ports. The image file names (`dd-figNN-…`) keep their original numbers.
 - `images/` — Impact Assessment figures (solution overview, classification boundaries, zones, sites, sessions, ticket decision, break-glass, delivery schedule).
 - `tools/` — diagram and intake-workbook build scripts (`build_dd_diagrams.py`, `build_diagrams.py`, `build_intake_workbook.py`), and `test_intake_workbook.py`, which recalculates the workbook's verdict formulas against edge cases (needs `openpyxl` and `formulas`).
 
