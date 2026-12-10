@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document type** | Detailed Design (low-level design) |
-| **Status** | DRAFT v0.5 for architecture forum and accreditation review |
+| **Status** | DRAFT v0.6 for architecture forum and accreditation review |
 | **Date** | 2026-12-10 |
 | **Author** | CyberArk architect (name to be added before approval) |
 | **Scope** | OFFICIAL, PROTECTED and SECRET production; a PROTECTED non-production environment |
@@ -23,6 +23,7 @@
 | 0.3 | 2026-12-10 | Prose restated as bullet lists of complete sentences; Design Authority review findings DA-01 to DA-21 addressed | CyberArk architect |
 | 0.4 | 2026-12-10 | Word-style presentation: numbered table captions (Table DD-1 to DD-52), an introductory sentence for every table and figure, and figures renumbered in document order | CyberArk architect |
 | 0.5 | 2026-12-10 | Scope as two-column tables (in scope with reason for inclusion, out of scope with reason for exclusion); decisions with a rationale column; constraints, risks and issues, and use cases restructured to the standard columns; tables renumbered DD-1 to DD-54 | CyberArk architect |
+| 0.6 | 2026-12-10 | Component scope rewritten: the in-scope table lists components only, with reasons stated in full and supported by CyberArk 14.6 documentation (RD12 to RD17) rather than decision references; activities, environments and outcomes moved to scope statements; out-of-scope reasons stated in full | CyberArk architect |
 
 - The table below lists the approvers of this design, with each role's responsibility, the named approver and the decision and date (Table DD-2).
 
@@ -71,7 +72,7 @@
 
 ## 1.1 Reference documents
 
-- Table DD-3 lists the reference documents that support this design and the owner of each.
+- Table DD-3 lists the reference documents that support this design and the owner of each; RD12 to RD17 are the CyberArk 14.6 pages cited in the component scope.
 
 *Table DD-3 — Reference documents*
 
@@ -88,6 +89,12 @@
 | RD9 | [Attachment H — Application integration intake and custom connector guide](attachment-h-application-integration.md) | CyberArk lead |
 | RD10 | [Security risk assessment and system security plan](security-annex-sra-ssp.md) (per classification) | Security lead |
 | RD11 | *PVWA Certificate Authentication (PKIPN) Guide* and the [PKIPN build runbook](../cyberark-pvwa-pkipn/README.md) | CyberArk lead |
+| RD12 | CyberArk PAM Self-Hosted 14.6: [*Privileged Access Manager - Self-Hosted Architecture*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/privileged-account-security-solution-architecture.htm) | CyberArk (vendor) |
+| RD13 | CyberArk PAM Self-Hosted 14.6: [*What detections does PTA report?*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pta/what-does-pta-detect.htm) | CyberArk (vendor) |
+| RD14 | CyberArk PAM Self-Hosted 14.6: [*Digital Vault Security Requirements*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/security/cyberark-dv-server-security-standards-requirements.htm) | CyberArk (vendor) |
+| RD15 | CyberArk PAM Self-Hosted 14.6: [*Remote Administration for the Vault/DR Vault*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/remote-administration-for-the-vault-dr-vault.htm) | CyberArk (vendor) |
+| RD16 | CyberArk PAM Self-Hosted 14.6: [*Integrate with Enterprise Ticketing Systems*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/integrating-with-ticketing-systems.htm) | CyberArk (vendor) |
+| RD17 | CyberArk PAM Self-Hosted 14.6: [*Security Information and Event Management applications*](https://docs.cyberark.com/pam-self-hosted/14.6/en/content/pasimp/integrating-with-siem-applications.htm) | CyberArk (vendor) |
 
 **External references**
 
@@ -210,6 +217,11 @@
 
 ## 2.3 Component scope
 
+- The scope of this change is set out in two parts.
+- The first part lists the components that this change installs or integrates, and explains why each one is needed.
+- The second part lists the activities, environments and outcomes that this change also delivers, which are not components in their own right.
+- The reasons draw on the problem statement in [2.1](#21-problem-statement) and on the CyberArk PAM Self-Hosted 14.6 documentation (RD12 to RD17 in [1.1](#11-reference-documents)).
+
 ### 2.3.1 In scope
 
 - Table DD-7 lists the components in scope and the reason each is included.
@@ -218,15 +230,23 @@
 
 | Component | Reason for inclusion |
 |---|---|
-| PSM, PSM for SSH (PSMP), PTA and Vault administration VMs in OFFICIAL, PROTECTED and SECRET | These components isolate, record and broker privileged sessions and detect bypass, which the current solution lacks (§2.2). OFFICIAL is included on the same terms as the other classifications (DEC-04), PTA is mandatory (DEC-05) and the Vault is administered only from dedicated Vault administration VMs (DEC-07). |
-| PVWA smart-card login (PKIPN) in production | PKIPN is proven only in development (§2.2) and is the phishing-resistant multi-factor authentication for privileged users (DEC-15). |
-| A PROTECTED non-production environment, in which every component, integration and control is proven | Production is built only after every test is complete in non-production and the authority to operate is issued (DEC-20). |
-| ServiceNow ticket validation, SIEM integration and operational monitoring | Required to meet the problem statement in §2.1: every session requires an authorised ServiceNow ticket (DEC-02, DEC-08), and SIEM correlation is currently partial. |
-| Onboarding of every in-scope privileged and break-glass account, with platforms, Safes, roles and CPM rotation | Required to meet the problem statement in §2.1: credentials are currently known to, or retrievable by, administrators, and break-glass accounts are inconsistently vaulted (DEC-10). |
-| Bypass prevention and jump-host retirement at enforcement | Required to meet the problem statement in §2.1, which requires bypass to be blocked and detected; access is currently predominantly direct from jump hosts (§2.2). |
-| Removal of standing privilege from privileged AD groups | Personal administration accounts with standing privilege would otherwise bypass PSM (R5); this implements no standing privilege (DEC-18). |
-| Break-glass tiering and CyberArk internal emergency users | Break-glass accounts are inconsistently vaulted today (§2.1), and the custody tiers break the lock-out loops that would otherwise prevent recovery of CyberArk or AD (DEC-17). |
-| Handover to Service Operations | Required so that the solution is operated resiliently and supportably across the three classifications, as stated in the problem statement in §2.1. |
+| Privileged Session Manager (PSM) | Administrators currently connect directly from jump hosts, know or can retrieve the credentials they use, and their sessions are neither isolated nor recorded (§2.1). CyberArk describes PSM as a central control point for initiating privileged sessions, which enforces which users may access each privileged account, when and for what purpose, and which connection protocols they may use (RD12). PSM records all activity in the session with DVR-like playback, stores the recordings in the Vault for authorised auditors, and gives access to targets without disclosing passwords or keys (RD12). PSM therefore provides the isolation, recording and credential protection that this change requires for Windows (RDP), database and web sessions. |
+| PSM for SSH (PSMP) | Linux, Unix and network-device administration is performed over SSH, and administrators expect to keep using their native SSH clients. CyberArk describes PSM for SSH as providing the same central control point for SSH sessions, identifying which users may start a privileged session, when and for what purpose (RD12). It records all session activity as compact text recordings that are stored in the Vault, and connects users to targets without exposing the privileged password or key (RD12). PSMP therefore extends isolation, recording and credential protection to SSH targets without changing how administrators start a session. |
+| Privileged Threat Analytics (PTA) | The problem statement identifies weak detection of misuse and bypass (§2.1). Isolation and recording show what happened in sessions that pass through CyberArk, but they cannot reveal a connection that avoids CyberArk altogether. CyberArk describes PTA as an additional security layer that continuously monitors the use of privileged accounts, both those managed in the Vault and those not yet managed, and raises an alert when activity departs from each user's normal profile (RD12). Its detections include *Suspected credentials theft*, where a user connects to a machine without first retrieving the credentials from the Vault, and *Unmanaged privileged account*, where a connection uses a privileged account that is not stored in the Vault (RD13). These are the indicators of bypass and misuse that this change must detect. |
+| Vault administration VMs | CyberArk's Digital Vault security standard requires the Vault to run on a dedicated, hardened machine that is not a member of any enterprise domain and whose firewall is managed by the Vault software (RD14). The Vault therefore cannot be administered from general-purpose or domain-joined workstations. Vault administration uses the PrivateArk Client, which can reach the Vault only from IP addresses defined in the Vault's network area (RD12), and the Remote Control Client (PARClient), which sends commands to the Remote Control Agent on the Vault and DR Vault (RD15). Dedicated administration VMs give these tools a small, fixed and controlled set of source addresses in the most restricted zone (Z9), and they are reached only through PSM so that every Vault administration session is itself recorded (§4.5). One VM at each site keeps Vault administration available if a site is lost (§6.2). |
+| ServiceNow ticket-validation integration | The problem statement requires every privileged session to be tied to an approved change or incident (§2.1). CyberArk's ticketing integration allows PVWA to validate an open ticket before it releases access to a privileged account, and ServiceNow is supported out of the box (RD16). For SSH sessions, PSMP passes the ticket number to PVWA, which validates it before the session proceeds (Table DD-4). The integration is specified in RD5. |
+| SIEM integration (Cribl and Splunk) | SIEM correlation of privileged activity is currently partial (§2.1). CyberArk documents that the Vault sends audit records of user and Safe activity to SIEM applications over syslog, including over TLS, to create a complete audit picture of privileged account activity (RD17). Forwarding Vault audit records and PTA alerts to Splunk through Cribl allows the DSOC to correlate privileged activity with other security events and to act on PTA alerts. The use cases are catalogued in RD6. |
+| PVWA smart-card authentication (PKIPN) | The ISM requires privileged users to use phishing-resistant multi-factor authentication, and PVWA smart-card login is currently proven only in development (§2.2). PKIPN authenticates the user on the certificate's principal name, and with certificate validation enabled PVWA rejects weak certificates and accepts only certificates from authorised issuers (Table DD-4). Bringing PKIPN into production gives privileged users a phishing-resistant login to PVWA, which is the entry point to every PSM and PSMP session. |
+
+- In addition to the components above, the following activities, environments and outcomes are in scope.
+- The components are deployed in OFFICIAL, PROTECTED and SECRET, at both sites in each classification, because the privileged-access weaknesses in §2.1 apply equally in each classification.
+- A PROTECTED non-production environment is built, in which every component, integration and control is proven before any production installation, so that defects are found and accreditation evidence is produced without risk to production.
+- Every in-scope privileged and break-glass account is onboarded, with platforms, Safes, roles and CPM rotation, so that administrators no longer know or hold the credentials they use.
+- Bypass prevention and the retirement of jump hosts at enforcement are included, so that the direct access paths described in §2.2 are closed.
+- Standing privilege is removed from privileged Active Directory groups, because personal administration accounts that keep standing privilege could reach targets without passing through PSM (R5).
+- Break-glass tiering and CyberArk internal emergency users are included, so that CyberArk and Active Directory can still be recovered when either of them, or ServiceNow, is unavailable (§2.14).
+- Operational monitoring of every new component is included, so that Service Operations can see the health of the service.
+- Handover to Service Operations is included, so that the solution is operated and supported as business as usual across the three classifications.
 
 ### 2.3.2 Out of scope
 
@@ -236,15 +256,17 @@
 
 | Component | Reason for exclusion |
 |---|---|
-| Changes to the Vault, PVWA or CPM architecture beyond those this change requires | This design integrates the existing Vault, DR Vault, PVWA and CPM rather than rebuilding them (§2.2). Their alignment to 14.6 is a dependency of this change (A1). |
-| The PSM HTML5 Gateway | The HTML5 Gateway is not included (DEC-06). |
-| New non-production environments in OFFICIAL and SECRET | Evidence from the PROTECTED non-production environment supports the authorities to operate in OFFICIAL and SECRET. |
-| Direct RDP to PSM without PVWA | Sessions are launched only by PVWA *Connect* after the ticket check, and direct RDP to PSM is disabled (DEC-01). |
-| Application service accounts and migration of application credentials to CyberArk credential providers | Not required to meet the problem statement in §2.1, which addresses privileged access by administrators. |
-| Application changes to make credentials rotatable | Credentials that cannot be rotated natively are handled as concessions (DEC-10). |
-| Workstation changes beyond user guidance | Privileged users already operate from dedicated administration workstations (A9). |
-| Access from outside the classification networks | Only the administration workstation networks within each classification can reach PVWA and the PSM/PSMP entry points (A9). |
-| Cross-classification access | The solution is deployed in three self-contained security domains, and no flow crosses between them (§2.4, C2). |
+| Vault, PVWA and CPM architecture (beyond the changes this design requires) | This design integrates the existing Vault, DR Vault, PVWA and CPM rather than rebuilding them (§2.2). Aligning them to version 14.6 is a dependency of this change rather than part of it (A1). |
+| PSM HTML5 Gateway | The HTML5 Gateway provides browser-based access to PSM sessions without a native RDP client. Administrators in each classification already work from dedicated administration workstations with a native RDP client, and the sponsor has advised that browser-based access is not required at present. |
+| CyberArk credential providers for application credentials | This change addresses privileged access by people (§2.1). Moving application service-account credentials to CyberArk's credential providers is a separate application-integration activity with its own owners and testing. |
+
+- The following activities and outcomes are also out of scope.
+- New non-production environments in OFFICIAL and SECRET are out of scope, because the evidence from the PROTECTED non-production environment supports the authorities to operate in all three classifications.
+- Direct RDP to PSM without going through PVWA is out of scope, because a session launched from PVWA is the only path on which the ServiceNow ticket is checked for every session.
+- Changes to applications to make their credentials rotatable are out of scope; credentials that cannot be rotated natively are vaulted and recorded under a documented concession.
+- Changes to administration workstations beyond user guidance are out of scope, because privileged users already work from dedicated administration workstations (A9).
+- Access from outside the classification networks is out of scope, because only the administration workstation networks within each classification can reach PVWA and the PSM and PSMP entry points (A9).
+- Cross-classification access is out of scope, because each classification is a self-contained security domain and no flow crosses between them (§2.4, C2).
 
 ## 2.4 Locations and security domains
 

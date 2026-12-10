@@ -8,6 +8,19 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-10 — CyberArk PSM detailed design v0.6: component scope stated in full
+
+- §2.3 In scope now lists only components (PSM, PSMP, PTA, Vault administration VMs, ServiceNow
+  ticket-validation integration, SIEM integration, PVWA smart-card authentication). Each reason explains
+  why the component is needed instead of citing a decision number.
+- Reasons cite the CyberArk PAM Self-Hosted 14.6 documentation, added to the reference table as RD12–RD17
+  (architecture, PTA detections, Digital Vault security requirements, Vault remote administration,
+  ticketing integration, SIEM integration). Each page was opened and read at version 14.6.
+- The non-production environment, account onboarding, bypass prevention, standing-privilege removal,
+  break-glass tiering, monitoring and handover are now scope statements, not table rows. The same split
+  applies to out of scope, whose reasons are also written out in full.
+- The design decisions table (§2.6) is unchanged.
+
 ## 2026-12-10 — CyberArk PSM detailed design v0.5: scope, decision, constraint, risk and use-case tables
 
 - §2.3 In scope and Out of scope are now two-column tables (Component | Reason for inclusion / exclusion),
