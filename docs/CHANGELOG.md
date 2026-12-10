@@ -8,6 +8,19 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-10 — CyberArk PSM detailed design v0.5: scope, decision, constraint, risk and use-case tables
+
+- §2.3 In scope and Out of scope are now two-column tables (Component | Reason for inclusion / exclusion),
+  with every original item kept. Reasons are drawn from the problem statement, current solution,
+  decisions, assumptions and the impact assessment.
+- §2.6 Design decisions now has ID | Decision | Rationale. 19 of 20 rationales are sourced from this design,
+  the HLD or the impact assessment (matched by content, as the impact assessment numbers decisions
+  differently). DEC-08 (ticket logic in ServiceNow) says "Rationale to be confirmed by the decision owner".
+- §2.7 Constraints: ID | Constraint | Impact. §2.8 Risks and issues: ID | Risk and issue description |
+  Mitigation strategy | Likelihood | Impact (High/Medium/Low); each owner is named in the mitigation
+  strategy. §2.9.5 Use cases: Use case ID | Name / title | Description.
+- Table captions renumbered DD-1 to DD-54 and every lead-in reference updated; figures unchanged.
+
 ## 2026-12-10 — CyberArk PSM detailed design v0.4: Word-style table and figure introductions
 
 - Every table (except the title metadata block) now has a numbered caption above it, *Table DD-1* to
