@@ -1396,12 +1396,13 @@ plus its password or SSH key, on one target. Examples:
 For example, ten Linux servers, each with `root`, are 10 accounts. Personal day-to-day user accounts are
 not onboarded, and application service accounts are out of scope ([Exclusions](#scope)).
 
-Teams complete this template in the *Account inventory* sheet of the
-[intake workbook](attachment-h-intake-workbook.xlsx). Every application, console or tool used with a
-privileged account is also listed in the *Application intake* sheet, following
-[Attachment H](attachment-h-application-integration.md). The CyberArk team uses it to find
-applications that need a custom connector or CPM plugin, and to confirm that each client can run on a
-multi-user PSM server.
+Teams complete this template on **their own team tab** of the
+[intake workbook](attachment-h-intake-workbook.xlsx): one workbook is shared by every consuming team, and
+each row covers one application and one type of admin account, following
+[Attachment H](attachment-h-application-integration.md). "Servers or instances" × "accounts on each"
+gives the account count below; the team contact is the owner. The workbook works out, for every row,
+whether a custom connector or CPM plugin is needed and whether the client can run on a multi-user PSM
+server, and gathers every team's rows on its *CyberArk summary* tab.
 
 | Team | Target type | Number of targets | Privileged account(s) per target | Accounts (= targets × accounts per target) | Break-glass? | Can it be rotated natively? | Password used by services, tasks, scripts or agents? | Client tool needed on PSM | Test target for non-production | Owner |
 |---|---|---|---|---|---|---|---|---|---|---|

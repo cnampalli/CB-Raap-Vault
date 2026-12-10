@@ -33,7 +33,7 @@ receive.
 | 7. Change | Any change is made in non-production first, re-tested, re-tagged and promoted under change control | Change record; new baseline tag |
 
 Nothing is configured by hand in production. A setting that cannot be exported or scripted is recorded
-in the build sheet (Attachment B) as a manual step with its own check in the PVT.
+in the build sheet ([Attachment B](attachment-b-build-sheet.md)) as a manual step with its own check in the PVT.
 
 ---
 
@@ -235,7 +235,7 @@ The values below are *proposed*. Parameter names follow the platform's policy se
 ## Baseline acceptance: the test matrix
 
 KD12 is accepted when every row of the matrix passes in non-production. The matrix is generated from the
-platform catalogue and kept in the test plans (Attachment G).
+platform catalogue and kept in the test plans ([Attachment G](attachment-g-test-strategy.md)).
 
 | Dimension | Every combination tested |
 |---|---|

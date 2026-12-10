@@ -8,6 +8,228 @@ CloudBees CD/RO, and Ansible Automation Platform (AAP). Newest first.
 
 ---
 
+## 2026-12-10 — CyberArk PSM detailed design v0.6: component scope stated in full
+
+- §2.3 In scope now lists only components (PSM, PSMP, PTA, Vault administration VMs, ServiceNow
+  ticket-validation integration, SIEM integration, PVWA smart-card authentication). Each reason explains
+  why the component is needed instead of citing a decision number.
+- Reasons cite the CyberArk PAM Self-Hosted 14.6 documentation, added to the reference table as RD12–RD17
+  (architecture, PTA detections, Digital Vault security requirements, Vault remote administration,
+  ticketing integration, SIEM integration). Each page was opened and read at version 14.6.
+- The non-production environment, account onboarding, bypass prevention, standing-privilege removal,
+  break-glass tiering, monitoring and handover are now scope statements, not table rows. The same split
+  applies to out of scope, whose reasons are also written out in full.
+- The design decisions table (§2.6) is unchanged.
+
+## 2026-12-10 — CyberArk PSM detailed design v0.5: scope, decision, constraint, risk and use-case tables
+
+- §2.3 In scope and Out of scope are now two-column tables (Component | Reason for inclusion / exclusion),
+  with every original item kept. Reasons are drawn from the problem statement, current solution,
+  decisions, assumptions and the impact assessment.
+- §2.6 Design decisions now has ID | Decision | Rationale. 19 of 20 rationales are sourced from this design,
+  the HLD or the impact assessment (matched by content, as the impact assessment numbers decisions
+  differently). DEC-08 (ticket logic in ServiceNow) says "Rationale to be confirmed by the decision owner".
+- §2.7 Constraints: ID | Constraint | Impact. §2.8 Risks and issues: ID | Risk and issue description |
+  Mitigation strategy | Likelihood | Impact (High/Medium/Low); each owner is named in the mitigation
+  strategy. §2.9.5 Use cases: Use case ID | Name / title | Description.
+- Table captions renumbered DD-1 to DD-54 and every lead-in reference updated; figures unchanged.
+
+## 2026-12-10 — CyberArk PSM detailed design v0.4: Word-style table and figure introductions
+
+- Every table (except the title metadata block) now has a numbered caption above it, *Table DD-1* to
+  *Table DD-52*, and an introductory sentence that says what it contains (for example "Table DD-7 sets
+  out…").
+- Every figure has an introductory sentence naming it ("Figure DD-n shows…"). Three "shown below" bullets
+  were merged into these.
+- Figures are renumbered DD-1 to DD-9 in the order they appear. Image file names keep their old numbers;
+  the README lists the new order. In-text figure links were checked and still point to the right sections.
+- No existing table content or other prose changed. The bullet-sentence and link checks still pass.
+
+## 2026-12-10 — CyberArk PSM detailed design v0.3: bullet-form prose and Design Authority review
+
+- Every prose paragraph in `docs/cyberark-psm/detailed-design.md` is now a bullet list of complete sentences
+  in a consultant tone. Tables, headings, figures, identifiers, links and numbers were checked unchanged
+  against the v0.2 text.
+- An independent Design Authority review raised 21 findings (8 Major, 13 Minor, no Blocker). All are
+  closed in v0.3:
+  - NFRs now follow the impact assessment's register (NFR1–NFR7), with a traceability table (requirement →
+    section → test) and design targets DT1/DT2.
+  - The initial 4-node PSM build's NFR2 shortfall in PROTECTED and SECRET is explicit and risk R2 needs
+    formal acceptance.
+  - Primary-site and secondary-site loss have separate RTOs.
+  - F12 Vault audit to PTA defaults to TLS 6514 (plaintext only by exception, R17). Live monitoring F27 is
+    an acknowledged exception (R18).
+  - New open items Q-PTASYS, Q-PTADC (= impact-assessment Q37), Q-HSM and Q-LIFE.
+  - Ports specified for F8, F13, F15, F25 and F30. Zone table completed. CAL total explained (645 production
+    + 10 non-production).
+  - Document control and an approvals table added. Authoring notes removed.
+- Re-verification verdict: PASS WITH CONDITIONS (R2 acceptance; Q-HSM and Q-LIFE at baseline; Q-PTASYS and
+  Q-PTADC before the non-production build; Security approval of R17 and R18). The conditions are recorded
+  in the design's Document control section.
+- Attachments A (`SVC-SYSLOG-TLS`, A12, A13), C (CAL note) and G (NFR and DT references) are aligned.
+
+## 2026-12-08 — CyberArk PSM intake workbook: unproven Marketplace items give CHECK, not "no build"
+
+- New *Known products* status "Marketplace, 14.6 not confirmed" for items whose public guide states no 14.6
+  support: MySQL Workbench and pgAdmin 4. Any row relying on one now gets *CHECK: CyberArk to follow up*
+  instead of *NO*, so no team is told "no build" on an unproven component.
+- When the CyberArk lead has downloaded and tested an item on 14.6, they change its status to "Marketplace"
+  in `build_intake_workbook.py` and rerun it; the verdict then becomes *NO*.
+- START HERE, the CyberArk reference rules and Attachment H rule 5 explain this. Tests updated (PostgreSQL
+  and MySQL rows now CHECK; summary 25/8/9/0/4/1/1/2); all checks pass, and a second Google Sheets round trip
+  gave the same results.
+
+## 2026-12-08 — CyberArk PSM intake workbook: Marketplace PAM versions checked
+
+- Read each Marketplace item's public implementation guide or readme for the CyberArk versions it supports:
+  PostgreSQL ODBC 9.1+, vCenter Web 7 CPM 14+, HP iLO CPM 9.1+, HP iLO 5 PSM 10.2+, Dell iDRAC CPM 12+
+  (v1.1.2, iDRAC 10 over SSH on the TPC engine), Dell DRAC 9 PSM 10.2+. All are "or higher" and at or below
+  14, so they cover 14.6.
+- No version stated: pgAdmin 4 (readme) and MySQL Workbench (guide written for CyberArk 10.x in 2019, uses a
+  compiled dispatcher). Both are flagged "test on 14.6 in non-production first".
+- MySQL Workbench is listed "By: Community", certification Trusted, supported by Oracle.
+- Known products guidance and Attachment H's Marketplace table now carry these versions; the 52 checks still
+  pass.
+
+## 2026-12-08 — CyberArk PSM intake workbook: tested in Google Sheets
+
+- Excel is not installed here, so Google Sheets stood in for it. The regression-test copy of the workbook
+  (21 edge-case rows plus the example) was uploaded to Google Drive, converted to a Google Sheet and
+  exported back to .xlsx, so the values in the export are Google's own calculation.
+- All 49 expected values matched the `formulas` test (verdicts, tiers, plugin and component text,
+  reference lists, example rows, summary counts). No cell showed an error. All 7,483 formulas, 9 drop-down
+  lists and 7 verdict colour rules survived the round trip.
+- Attachment H's Verification paragraph now records this and says plainly that Excel itself is still
+  untested: open the file once in Excel before sending it to teams.
+- Test copy in Drive: "CyberArk PSM intake workbook (Google Sheets test)" (scratch; safe to delete).
+
+## 2026-12-08 — CyberArk PSM intake workbook: Marketplace checked
+
+The CyberArk Marketplace has moved to `marketplace.idira.pan.dev`, and its catalogue can now be browsed
+without a login (downloads still need one). Every product the workbook marks as not out-of-the-box was
+searched there, so the workbook now knows the Marketplace items as well as the built-in ones.
+
+### Changed
+- **Known products** has a third status, *Marketplace*, alongside *Built-in* and *Not available*. It also
+  has a column linking each Marketplace listing. Findings:
+  - **PostgreSQL:** ODBC plugin (Trusted) and pgAdmin 4 component (Community).
+  - **MySQL:** Workbench component (Trusted).
+  - **vCenter:** local-account CPM plugin (Community).
+  - **HPE iLO:** CPM plugin (Certified) and iLO 5 PSM component (Trusted).
+  - **Dell iDRAC:** CPM plugin (Certified) and DRAC 9 PSM component (Trusted).
+  - **HashiCorp Vault:** nothing. A search for "HashiCorp" returns only Terraform providers.
+  - iLO and iDRAC are now separate rows.
+- **Rules:** a Marketplace item on *Known products* means no custom build. The connector tier is T0 if the
+  item is *Certified*, otherwise T1.
+- **Verdict label:** "NO: built-in or configuration only" is now "NO: built-in, Marketplace or
+  configuration".
+- **REF-8** points to the new public catalogue.
+
+### Verified
+- `test_intake_workbook.py`: 52 checks, all passing, now with 21 edge cases (adds iLO, Neo4j and Vault
+  `userpass`).
+- Reopened in Apple Numbers: no import warnings. An iLO row typed into a blank tab gives *Marketplace* for
+  both session and plugin, *NO*, tier T1, REF-8.
+
+## 2026-12-08 — CyberArk PSM intake workbook: verified 14.6 catalogue, tested in Apple Numbers
+
+The intake workbook's catalogue and references are now taken from the 14.6 documentation pages, read in a
+browser, instead of search snippets. The workbook has also been opened and filled in a real spreadsheet
+app.
+
+### Changed
+- **Known products** now records, for 13 products, the out-of-the-box 14.6 session component and CPM
+  plugin, each marked *Built-in* or *Not out-of-the-box*. Sources are the 14.6 *Target account plugins* and
+  *Connection components* lists. Examples:
+  - Microsoft SQL Server: PSM-SQLServerMgmtStudio and the SQL Server plugin, both built in.
+  - MySQL and SAP HANA: built-in plugins, but no session component.
+  - PostgreSQL: nothing out of the box; a plugin is built with the ODBC framework.
+  - Cisco: built-in Cisco Router plugin.
+  - vCenter: PSM-VSPHERE is built in, but there is no plugin for SSO accounts.
+  - HashiCorp Vault: nothing out of the box.
+- **Rules:**
+  - A built-in component or plugin on *Known products* gives a built-in verdict.
+  - A database with no built-in plugin gives "custom ODBC plugin".
+  - The unverified "Marketplace flag" override is removed. Every *YES* row lists REF-8, so the build starts
+    with a Marketplace search.
+- **References** REF-1–REF-11 are all version-pinned 14.6 pages (no more *latest* or 14.0 links). Added
+  *Target account plugins*, *Connection components* and *Web applications for PSM*. The Marketplace
+  catalogue needs a CyberArk Technical Community login and couldn't be read: the CyberArk lead checks it at
+  G1.
+
+### Fixed (found by opening the workbook in Apple Numbers)
+- **Drop-downs were lost outside Excel:** the list sources were written as `=Lists!…`. They are now plain
+  references, and every answer cell imports as a pop-up menu.
+- **Verdict colours were dropped** (formula-type rules). They are now *begins with* rules. *NOT FOR PSM* no
+  longer takes the *NO* colour.
+- **Formula warnings:** Numbers flags every `ISNUMBER(...)`. Those checks are now written as `IFERROR(SEARCH(..),0)>0`
+  and `COUNT(..)=2`.
+- **The reference column repeated REF-8.**
+
+### Verified
+- `test_intake_workbook.py`: 38 checks, all passing. They cover 18 edge cases, the session, plugin and
+  reference columns, the absence of `ISNUMBER`, the drop-down sources and the colour rule types.
+- In Apple Numbers:
+  - all 7,483 formulas import with no warnings;
+  - the EXAMPLE verdicts are correct;
+  - rows typed into a blank team tab (PostgreSQL → *YES: custom connector + custom plugin*, SQL Server →
+    *NO*, T0) give the same verdicts and summary counts as the test.
+
+## 2026-12-08 — CyberArk PSM intake workbook: one tab per consuming team, automatic verdict
+
+Rebuilt the **Attachment H intake workbook** (`docs/cyberark-psm/attachment-h-intake-workbook.xlsx`) so one
+spreadsheet is sent to every consuming team and each team fills its own tab. The CyberArk team reads off
+whether each application needs a custom build, without having to interpret the answers.
+
+### Changed
+- **Workbook layout:** *START HERE* (seven plain steps; what each question and verdict means), an
+  *EXAMPLE - Secrets Mgmt* tab (capability *Secrets Management*, application *HashiCorp Vault*, four
+  rows), *Team 01*–*Team 12*, a *CyberArk summary* that collects every team's rows with verdict counts,
+  *Known products*, and *CyberArk reference*. Replaces the two-sheet *Account inventory* / *Application
+  intake* layout.
+- **Plain drop-down questions** with "Not sure" always available. Team tabs are protected without a
+  password, so the formulas can't be overwritten by accident.
+- **Automatic verdict per row:** session connector, password-rotation method, *CUSTOM BUILD NEEDED?*,
+  tier, effort and official reference. Fixed rules: INCOMPLETE → BLOCKED (client licence) → CHECK ("Not
+  sure", SSO, certificate) → NOT FOR PSM (tokens) → session and password rules. An AD login always gets the
+  built-in Domain plugin. A product flagged on *Known products* as having a Marketplace plugin overrides a
+  team's "No", so it can't cause a false custom build.
+- **Official sources:** CyberArk docs for CPM plugins, ODBC, web-app and TPC/.NET plugins, PSM connectors,
+  and the 14.6 release notes (REF-1–REF-9). **HashiCorp Vault:** no official CyberArk CPM plugin or PSM
+  connector was found (docs and Marketplace searched 2026-12-08). Vault-local `userpass` accounts need a
+  custom REST plugin, while LDAP/AD logins use the built-in plugin. Products that aren't fully verified are
+  marked "Confirm 14.6 package at G1".
+- **Attachment H** documents the tabs, questions, decision rules, the Vault worked example and the official
+  references. **IA Appendix 5** now points to the team tabs: servers × accounts on each gives the account
+  count.
+
+### Added
+- `docs/cyberark-psm/tools/test_intake_workbook.py`: builds a test copy, recalculates every formula with
+  the `formulas` engine and checks 14 edge cases, the Vault example, the summary counts and blank rows
+  (20 checks, all passing).
+
+## 2026-12-08 — CyberArk PSM detailed design completed: supporting documents
+
+Completed the **CyberArk PSM / PSMP / PTA / PKIPN** design package under `docs/cyberark-psm/`. The
+Detailed Design referenced a set of supporting documents (RD1–RD11) as the artefacts that realise and
+prove it; most did not yet exist. Produced the missing ones so the package is self-consistent and the
+Detailed Design's reference list now resolves end to end.
+
+### Added
+- **[High-level Design](cyberark-psm/high-level-design.md)** (RD1) — architecture-level view between the Impact Assessment and the Detailed Design: drivers, target architecture, principles, key decisions, NFRs.
+- **[Attachment A — Firewall and flow matrix](cyberark-psm/attachment-a-firewall-matrix.md)** (RD2) — the authoritative, implementable firewall/F5 rule set: every design flow F1–F30 and the non-production mirror expanded to rule IDs with address/service objects, batching per gate, deny sentinels, and a flow-test reference. Realises DD §8.2.
+- **[Attachment B — Build sheet](cyberark-psm/attachment-b-build-sheet.md)** (RD3) — the as-built record template per VM, per-role planned specs, and the VM/manual-step/deviation registers. Records DD §3.
+- **[Attachment C — Capacity model](cyberark-psm/attachment-c-capacity-model.md)** (RD4) — the demand model, per-node ceiling, N+1 node counts, site-loss behaviour, scale-out trigger and recording-storage growth math behind DD §2.13 and §3.3.
+- **[Attachment D — ServiceNow integration specification](cyberark-psm/attachment-d-servicenow-integration.md)** (RD5) — eligible ticket types/states, the ServiceNow-side eligibility flag, PVWA/PSMP checks, the emergency path, failure handling and test tickets. Realises DD §8.4.
+- **[Attachment E — SIEM use-case catalogue](cyberark-psm/attachment-e-siem-use-cases.md)** (RD6) — 20 detections (E01–E20) with source, detection logic, severity, response and ISM mapping; core/full/deferred phasing; the data-source and client-address-join design. Realises DD §4.6.
+- **[Attachment G — Test strategy and plans](cyberark-psm/attachment-g-test-strategy.md)** (RD8) — the non-production campaign and the PVT: functional, security, HA/DR, performance, flow and operational test tables with IDs cross-referenced from A/D/E/F/H, a traceability summary, and the test-summary-report definition (the G3 evidence for the authority to operate).
+- **[Security annex — SRA and SSP control matrix](cyberark-psm/security-annex-sra-ssp.md)** (RD10) — statement of applicability (ISM controls verified verbatim), the inherited/shared/this-system responsibility matrix, the risk register with residuals, and the per-classification SSP skeleton. Expands DD §4.7.
+- **[Folder README](cyberark-psm/README.md)** — reading order, the full document set with owners, how the documents fit together, and the diagram/tool inventory.
+
+### Changed
+- **Detailed Design** reference list (§1.1): RD1–RD10 rows now link to the documents above (previously plain text).
+- **Attachments F and H**: cross-links to the now-created sibling attachments (B, G, and F↔G).
+
 ## 2026-11-17 — CyberArk PVWA PKIPN certificate login
 
 Added **`docs/cyberark-pvwa-pkipn/`**: set up and troubleshoot PVWA **PKIPN** login on CyberArk
